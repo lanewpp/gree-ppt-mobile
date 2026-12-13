@@ -129,7 +129,7 @@ export async function extractPptxInBrowser(file, limit = MAX_SLIDES) {
 /**
  * 将图片 File 压缩为合适分辨率的 JPEG DataURL（降低手机上传流量并加速多模态识别）
  */
-export function compressImageToDataUrl(file, maxEdge = 1600, quality = 0.86) {
+export function compressImageToDataUrl(file, maxEdge = 1440, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error("读取图片失败"));
@@ -147,6 +147,8 @@ export function compressImageToDataUrl(file, maxEdge = 1600, quality = 0.86) {
         canvas.width = width;
         canvas.height = height;
         const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
         ctx.drawImage(img, 0, 0, width, height);
         resolve(canvas.toDataURL("image/jpeg", quality));
       };
@@ -457,7 +459,7 @@ ${pagingRule}
       },
       ...imageDataUrls.slice(0, MAX_SLIDES).map((url) => ({
         type: "image_url",
-        image_url: { url },
+        image_url: { url, detail: "auto" },
       })),
     ];
   } else if (inputType === "pptx") {
@@ -488,21 +490,98 @@ ${pagingRule}
     throw new Error(`网络请求失败（${endpoint}，模型 ${model}）：${netErr.message}。请检查 Base URL、网络连接或该接口是否允许浏览器跨域。`);
   }
 
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => "");
-    throw new Error(`AI 接口返回 HTTP ${resp.status}（${endpoint}，模型 ${model}）：${errText.slice(0, 500)}`);
+  const isClaudeModel = /claude/i.test(model || "");
+
+  async function callAnthropicMessagesFallback() {
+    const baseRoot = cleanBase
+      .replace(/\/chat\/completions$/i, "")
+      .replace(/\/messages$/i, "");
+    const anthropicEndpoint = baseRoot.endsWith("/v1")
+      ? `${baseRoot}/messages`
+      : `${baseRoot}/v1/messages`;
+
+    const anthropicContent =
+      inputType === "images"
+        ? [
+            ...imageDataUrls.slice(0, MAX_SLIDES).map((url) => {
+              const m = url.match(/^data:([^;]+);base64,(.+)$/);
+              const mediaType = m ? m[1] : "image/jpeg";
+              const base64Data = m ? m[2] : url;
+              return {
+                type: "image",
+                source: {
+                  type: "base64",
+                  media_type: mediaType,
+                  data: base64Data,
+                },
+              };
+            }),
+            {
+              type: "text",
+              text: `请识别以上 ${imageDataUrls.length} 张 PPT 截图中的全部文字内容（一字不删；若图中有蓝色/彩色标注的重点条目，请逐条核对颜色、精准对应重点项与常规项，严禁标反），按每张图对应 1 页的原则，用 ${theme} 风格重新排版输出单文件 HTML PPT。${text ? `\n补充要求：${text}` : ""}`,
+            },
+          ]
+        : userContent;
+
+    const aResp = await fetch(anthropicEndpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        Authorization: `Bearer ${apiKey}`,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 8192,
+        system: systemPrompt,
+        messages: [{ role: "user", content: anthropicContent }],
+      }),
+    });
+
+    const aText = await aResp.text().catch(() => "");
+    if (!aResp.ok) {
+      throw new Error(
+        `Claude 原生接口回退也失败 HTTP ${aResp.status}（${anthropicEndpoint}，模型 ${model}）：${aText.slice(0, 500)}`
+      );
+    }
+    let aData;
+    try {
+      aData = JSON.parse(aText);
+    } catch {
+      throw new Error(
+        `Claude 原生接口返回的不是合法 JSON（${anthropicEndpoint}）：${aText.slice(0, 160)}`
+      );
+    }
+    if (Array.isArray(aData?.content)) {
+      return aData.content
+        .filter((b) => b && b.type === "text" && b.text)
+        .map((b) => b.text)
+        .join("\n");
+    }
+    return aData?.choices?.[0]?.message?.content || "";
   }
 
-  const respText = await resp.text();
-  let data;
-  try {
-    data = JSON.parse(respText);
-  } catch {
-    throw new Error(
-      `AI 接口返回的不是合法 JSON（${endpoint}，模型 ${model}）：${respText.slice(0, 160)}`
-    );
+  let raw = "";
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => "");
+    if (resp.status === 400 && isClaudeModel && inputType === "images") {
+      raw = await callAnthropicMessagesFallback();
+    } else {
+      throw new Error(`AI 接口返回 HTTP ${resp.status}（${endpoint}，模型 ${model}）：${errText.slice(0, 500)}`);
+    }
+  } else {
+    const respText = await resp.text();
+    let data;
+    try {
+      data = JSON.parse(respText);
+    } catch {
+      throw new Error(
+        `AI 接口返回的不是合法 JSON（${endpoint}，模型 ${model}）：${respText.slice(0, 160)}`
+      );
+    }
+    raw = data?.choices?.[0]?.message?.content || "";
   }
-  const raw = data?.choices?.[0]?.message?.content || "";
   const htmlMatch =
     raw.match(/```html\s*([\s\S]*?)```/i) ||
     raw.match(/(<!DOCTYPE html[\s\S]*<\/html>)/i);
