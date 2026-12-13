@@ -159,7 +159,128 @@ export function compressImageToDataUrl(file, maxEdge = 1440, quality = 0.82) {
 }
 
 /**
- * 2. 调用 OpenAI 兼容 API 生成格力精工蓝单文件 HTML
+ * 从 AI 返回文本中提取 <section class="slide"> 列表与可选的自定义 <style>
+ */
+export function extractFragmentFromAiOutput(raw) {
+  const fenced = raw.match(/```(?:html)?\s*([\s\S]*?)```/i);
+  const cleaned = (fenced ? fenced[1] : raw).trim();
+
+  if (/<section\b/i.test(cleaned) && !/<\/section>/i.test(cleaned)) {
+    throw new Error("模型返回的 HTML 不完整（缺少 </section> 闭合标签，疑似被截断），请重试");
+  }
+
+  const sections = [];
+  const secRe = /<section\b[^>]*>[\s\S]*?<\/section>/gi;
+  let m;
+  while ((m = secRe.exec(cleaned)) !== null) {
+    sections.push(m[0].trim());
+  }
+
+  if (!sections.length) {
+    throw new Error("模型返回内容未包含有效的 <section class=\"slide\"> 幻灯片结构，请重试或更换模型");
+  }
+
+  const extraStyles = [];
+  const styleRe = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+  let sm;
+  while ((sm = styleRe.exec(cleaned)) !== null) {
+    const css = (sm[1] || "").trim();
+    // 若模型仍重复输出了内置底盘（含 .deck-canvas 与 * { box-sizing），跳过重复基础样式
+    if (css && !(css.includes(".deck-canvas") && css.includes("box-sizing: border-box"))) {
+      extraStyles.push(css);
+    }
+  }
+
+  return { sections, extraStyles };
+}
+
+/**
+ * 将引擎底盘 CSS + 多页 <section> 拼装为完整自包含单文件 HTML PPT
+ */
+export function assembleGreeDeckHtml({
+  starterCss,
+  extraStyles = [],
+  sections = [],
+  title = "格力精工蓝 PPT",
+}) {
+  const total = sections.length;
+  const pad2 = (n) => String(n).padStart(2, "0");
+
+  const normalizedSections = sections.map((sec, idx) => {
+    const pageNum = idx + 1;
+    let out = sec.replace(/<section\b([^>]*)>/i, (_, attrs) => {
+      let a = attrs || "";
+      // 规范 class：确保包含 slide，且只有第 1 页带 is-active
+      if (/class\s*=\s*["']([^"']*)["']/i.test(a)) {
+        a = a.replace(/class\s*=\s*["']([^"']*)["']/i, (__, cls) => {
+          const tokens = cls
+            .split(/\s+/)
+            .filter(Boolean)
+            .filter((t) => t !== "is-active");
+          if (!tokens.includes("slide")) tokens.unshift("slide");
+          if (pageNum === 1) tokens.push("is-active");
+          return `class="${tokens.join(" ")}"`;
+        });
+      } else {
+        a += ` class="slide${pageNum === 1 ? " is-active" : ""}"`;
+      }
+      // 规范 data-slide
+      if (/data-slide\s*=\s*["'][^"']*["']/i.test(a)) {
+        a = a.replace(/data-slide\s*=\s*["'][^"']*["']/i, `data-slide="${pageNum}"`);
+      } else {
+        a += ` data-slide="${pageNum}"`;
+      }
+      return `<section${a}>`;
+    });
+
+    // 同步修正 gree 经典风页脚页码（例如 01 / 01 -> 01 / 03）
+    out = out.replace(
+      /(<div\s+class=["'][^"']*g1-footer-page[^"']*["'][^>]*>)[\s\S]*?(<\/div>)/i,
+      `$1${pad2(pageNum)} / ${pad2(total)}$2`
+    );
+    return out;
+  });
+
+  const mergedExtraCss = [...new Set(extraStyles)].join("\n");
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${title}</title>
+<style>
+${starterCss}
+${mergedExtraCss ? `\n/* Custom overrides */\n${mergedExtraCss}` : ""}
+</style>
+</head>
+<body>
+<div class="deck-stage">
+  <div class="deck-canvas">
+${normalizedSections.join("\n")}
+  </div>
+</div>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var cur = 0;
+  function show(i){
+    if(!slides.length) return;
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach(function(s, idx){ s.classList.toggle('is-active', idx === cur); });
+  }
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') show(cur + 1);
+    if(e.key === 'ArrowLeft' || e.key === 'PageUp') show(cur - 1);
+  });
+})();
+</script>
+</body>
+</html>`;
+}
+
+/**
+ * 2. 调用 OpenAI 兼容 API（含 Claude 原生回退）生成格力精工蓝单文件 HTML
  */
 export async function callAiGenerateHtml({
   apiBase,
@@ -170,11 +291,13 @@ export async function callAiGenerateHtml({
   text = "",
   imageDataUrls = [],
   splitMode = "single", // "single" | "split"
+  onProgress = () => {},
 }) {
   const cleanBase = apiBase.replace(/\/+$/, "");
   const endpoint = cleanBase.endsWith("/chat/completions")
     ? cleanBase
     : `${cleanBase}/chat/completions`;
+  const isClaudeModel = /claude/i.test(model || "");
 
   const greeV2StarterCss = `/* gree_v2 精工蓝标准骨架（必须完整保留并复用这些组件类，禁止退化成传统深蓝大顶栏） */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -309,13 +432,20 @@ html, body { width: 100%; height: 100%; background: #dce5f2; font-family: "PingF
 .g1-footer-dot { width: 6px; height: 6px; border-radius: 2px; background: #0078d7; }
 .g1-footer-page { font-family: "JetBrains Mono", Menlo, monospace; font-weight: 700; color: #0056b3; }`;
 
+  const starterCss = theme === "gree" ? greeV1StarterCss : greeV2StarterCss;
+
   const styleGuide =
     theme === "gree"
       ? `风格：格力经典工业精工蓝 gree（V2 定稿版：纯白蓝图点阵画布 + 顶部 5px 蓝渐细条 + 左上角编号铭牌页眉 + 右上角同心圆弧水印 + 双色精密 SVG 图标 + 极简页脚；严禁画 72px 厚重深蓝大顶栏）。
-你必须直接将以下 CSS 骨架放入 <style> 并严格复用其中的组件类：
-\`\`\`css
-${greeV1StarterCss}
-\`\`\`
+【系统已自动注入完整 gree 主题 CSS 底盘，直接复用以下预置组件类即可，严禁重复抄写基础 CSS】
+- 页眉：.g1-header（.g1-header-left > .g1-badge-num + (.g1-kicker + .g1-title)，右侧 .g1-pill > .g1-pill-dot + 标签）
+- 导语栏：.g1-banner（.g1-banner-icon + .g1-banner-text + 可选右侧 .g1-key-tag）
+- 布局容器：.g1-hub-stage（.g1-col + .g1-center + .g1-col）、.g1-grid-2、.g1-grid-3、.g1-compare-stage（.g1-panel.is-neg + .g1-vs-bridge + .g1-panel）
+- 卡片与列表：.g1-card（.is-alt）、.g1-card-head、.g1-card-title-wrap、.g1-icon-box、.g1-card-title、.g1-step-chip、.g1-list（重点项加 li.is-key）
+- 面板与对比：.g1-panel（.is-neg）、.g1-panel-head（.is-muted）、.g1-panel-head-left、.g1-panel-icon、.g1-panel-title、.g1-panel-tag、.g1-panel-body、.g1-compare-list、.g1-compare-item（.is-neg/.is-pos）、.g1-num-circle（.is-neg/.is-pos）、.g1-roadmap-bar（.g1-formula-row + .g1-formula-chip.is-tag/.is-node/.is-result + .g1-formula-op + .g1-roadmap-desc）
+- 诊断卡：.g1-neg-box、.g1-pos-box、.g1-sec-badge（.is-neg/.is-pos）、.g1-action-list、.g1-action-item、.g1-action-num、.g1-action-text
+- 页脚与水印：.g1-bg-arc、.g1-footer（.g1-footer-brand > .g1-footer-dot + 简称，.g1-footer-page）
+
 【gree 经典风智能版式路由（必须按每页内容结构独立匹配对应积木，严禁把短句塞进空荡列表）】
 - 场景 A【4 大并列模块 / 全流程总览】：必须使用「精密工业星环四象限架构（.g1-hub-stage）」！左列放 01（左上）+ 04（左下），中间放 276x390 精密星环 SVG，右列放 02（右上）+ 03（右下），严格按顺时针 01 -> 02 -> 03 -> 04 闭环排列！
 - 场景 B【优化前 vs 优化后 / 现状与目标对比】：必须使用「.g1-compare-stage 三段式演进对比舞台」！左侧 .g1-panel.is-neg（.g1-panel-head.is-muted 灰蓝顶栏 + .g1-compare-list 内每条用 .g1-compare-item.is-neg + 红色圆徽 .g1-num-circle.is-neg 均匀撑满卡片高度，严禁下部大面积留白），中间放 .g1-vs-bridge 蓝色演进箭头圆徽，右侧 .g1-panel（深蓝顶栏 + .g1-compare-item.is-pos + 蓝色圆徽 .g1-num-circle.is-pos 撑满高度）；底部有后续计划或合并公式时用 .g1-roadmap-bar（.g1-formula-row 胶囊公式 + .g1-roadmap-desc）。
@@ -393,10 +523,12 @@ ${greeV1StarterCss}
 3. 导语栏（.g1-banner）结构规范：导语正文（.g1-banner-text）保持连续完整的一段文字，如有「蓝色字体为2026年重点改善」等提示标签，作为独立的 \`<span class="g1-key-tag">...</span>\` 放在 .g1-banner 末尾右侧（与 .g1-banner-text 并列），严禁把 .g1-key-tag 插在句子中间导致末尾冒号被拆成孤立碎块。
 4. 每页底部放统一极简页脚 \`<footer class="g1-footer"><div class="g1-footer-brand"><span class="g1-footer-dot"></span><span>页面主题简称</span></div><div class="g1-footer-page">01 / 01</div></footer>\` 收住底边。`
       : `风格：格力结构化精工蓝 gree_v2（纯白点阵画布 + 顶部 4px 精工蓝细彩条，严禁画厚重深蓝大顶栏）。
-你必须直接将以下 CSS 骨架放入 <style> 并优先复用其中的组件类：
-\`\`\`css
-${greeV2StarterCss}
-\`\`\`
+【系统已自动注入完整 gree_v2 主题 CSS 底盘，直接复用以下预置组件类即可，严禁重复抄写基础 CSS】
+- 页眉与导语：.gv2-header（.gv2-title-wrap > .gv2-title-bar + .gv2-title，右侧 .gv2-tag）、.gv2-banner（高亮用 .gv2-hl / .gv2-hl-neg）
+- 主区与栅格：.gv2-main、.gv2-grid-2、.gv2-grid-3、.gv2-grid-4、.gv2-track（.gv2-track-node / .is-focus + .gv2-track-arrow）
+- 卡片与列表：.gv2-card（.is-focus / .is-neg）、.gv2-card-head、.gv2-card-title、.gv2-pill、.gv2-step-num、.gv2-micro-slot、.gv2-neg-box、.gv2-pos-box、.gv2-sub-label（.is-neg）、.gv2-num-list、.gv2-num-item、.gv2-item-row、.gv2-num-badge（.is-neg）
+- 底部收尾：.gv2-takeaway、.gv2-flow-bar（.gv2-flow-node / .is-final）
+
 【gree_v2 智能版式路由（先判断本页内容结构，再选最匹配的唯一版式）】
 - 场景 A【全流程 / 4 大并列模块总览（每条 6-18 字短句）】：必须用「顶部 .gv2-track 四步流程箭头轨道 + 中间 .gv2-grid-4 四列纵向卡片（每张卡内条目统一使用 .gv2-item-row 均匀撑满高度）+ 底部 .gv2-takeaway 总结收尾」。严禁把 4 个短句模块排成 2x2 宽卡片导致每行右侧大面积留白！
 - 场景 B【优化前 vs 优化后 / 现状与目标对比】：用 .gv2-banner 放总览，中间 .gv2-grid-2 放左旧态（.gv2-card.is-neg + .gv2-neg-box / .is-neg 序号）与右新态（.gv2-card.is-focus + .gv2-pos-box），底部 .gv2-flow-bar（宽胶囊节点）+ .gv2-takeaway 收尾。
@@ -436,161 +568,211 @@ ${greeV2StarterCss}
       ? splitMode === "split"
         ? `用户已明确同意拆页：请将以下文案按逻辑拆分为 2 至 ${MAX_SLIDES} 页（严禁超过 ${MAX_SLIDES} 页），全文核心内容不删减。`
         : `【铁律】用户发来的是一段单页固定文案：必须严格排在 1 页 <section class="slide is-active" data-slide="1"> 内，严禁拆成多页，严禁删减或改写原文。`
-      : `请严格按原稿页数逐页重排（严禁超过 ${MAX_SLIDES} 页），每页固定文案一字不删，绝不擅自拆合页面。`;
+      : inputType === "images"
+        ? `【铁律】本次只处理当前提供的 1 张截图，必须严格输出且仅输出 1 个 <section class="slide" data-slide="N">...</section>，原图全部文字一字不删。`
+        : `请严格按原稿页数逐页重排（严禁超过 ${MAX_SLIDES} 页），每页固定文案一字不删，绝不擅自拆合页面。`;
 
   const systemPrompt = `你是顶级企业级 HTML PPT 视觉设计师，专精格力制造业精工蓝汇报排版。
 ${styleGuide}
 ${pagingRule}
 
 【必须严格遵守的技术契约】
-1. 只输出完整、可直接运行的单文件 HTML 代码（从 <!DOCTYPE html> 到 </html>），不要输出任何解释文字或 Markdown 说明。
+1. 系统会自动注入完整主题底盘 CSS、1280×720 画布外壳与翻页脚本：你**只需直接输出 <section class="slide" data-slide="N">...</section> 片段**（若确需极简微调样式，可在前面附一个简短的 <style>...</style>）；**严禁输出 <!DOCTYPE html>、<html>、<head>、<body>、基础底盘 CSS 或 <script>**，不要输出任何解释文字。
 2. 零外部 CDN：不得引入任何外网字体、脚本或图标链接；所有小图标和微图示全部用简洁内联 <svg> 实现。
 3. 过滤原稿噪音：识图或解析原 PPT 时，自动忽略原页角落的页码数字（如 15）、汇报人署名/水印，不要把人名或页码塞进右上角胶囊；右上角 .gv2-tag / .g1-pill 只写凝练的页面定位标签（如「2026 全流程闭环优化」）。
-4. 固定 16:9 画布：.deck-canvas 严格为 width: 1280px; height: 720px; overflow: hidden; 每页为 <section class="slide" data-slide="N">（第一页带 is-active 类），确保零文字溢出、零重叠、无大块空白、留白均衡透气；正文保持 13.5px-15px 可读字号，不要缩成密密麻麻的小字。
-5. 严禁把多个汉字塞进过窄的圆形或窄标签里造成断字换行；需要强调公式/演进路径时统一用横向宽胶囊（white-space: nowrap）。
-6. 底部附带简洁原生 JS 翻页脚本，确保 .slide.is-active 正常显示。`;
+4. 固定 16:9 画布（1280×720）：确保零文字溢出、零重叠、无大块空白、留白均衡透气；正文保持 13.5px-15px 可读字号，不要缩成密密麻麻的小字。
+5. 严禁把多个汉字塞进过窄的圆形或窄标签里造成断字换行；需要强调公式/演进路径时统一用横向宽胶囊（white-space: nowrap）。`;
 
-  let userContent;
-  if (inputType === "images") {
-    userContent = [
-      {
-        type: "text",
-        text: `请识别以下 ${imageDataUrls.length} 张 PPT 截图中的全部文字内容（一字不删；若图中有蓝色/彩色标注的重点条目，请逐条核对颜色、精准对应重点项与常规项，严禁标反），按每张图对应 1 页的原则，用 ${theme} 风格重新排版输出单文件 HTML PPT。${text ? `\n补充要求：${text}` : ""}`,
-      },
-      ...imageDataUrls.slice(0, MAX_SLIDES).map((url) => ({
-        type: "image_url",
-        image_url: { url, detail: "auto" },
-      })),
-    ];
-  } else if (inputType === "pptx") {
-    userContent = `以下是从原 PPTX 文件无损提取的逐页内容，请严格保留每页原文不删减，用 ${theme} 风格重新排版输出单文件 HTML PPT：\n\n${text}`;
-  } else {
-    userContent = `请将以下文案用 ${theme} 风格排版输出单文件 HTML PPT：\n\n${text}`;
-  }
+  async function invokeSingleRequest({
+    openaiUserContent,
+    anthropicUserContent,
+    isImageRequest = false,
+    maxTokens = 8192,
+    stageLabel = "",
+  }) {
+    const prefix = stageLabel ? `${stageLabel}：` : "";
 
-  let resp;
-  try {
-    resp = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0.3,
-        max_tokens: 8192,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userContent },
-        ],
-      }),
-    });
-  } catch (netErr) {
-    throw new Error(`网络请求失败（${endpoint}，模型 ${model}）：${netErr.message}。请检查 Base URL、网络连接或该接口是否允许浏览器跨域。`);
-  }
+    async function callAnthropicMessagesFallback() {
+      const baseRoot = cleanBase
+        .replace(/\/chat\/completions$/i, "")
+        .replace(/\/messages$/i, "");
+      const anthropicEndpoint = baseRoot.endsWith("/v1")
+        ? `${baseRoot}/messages`
+        : `${baseRoot}/v1/messages`;
 
-  const isClaudeModel = /claude/i.test(model || "");
+      const aResp = await fetch(anthropicEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          Authorization: `Bearer ${apiKey}`,
+          "anthropic-version": "2023-06-01",
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: maxTokens,
+          system: systemPrompt,
+          messages: [{ role: "user", content: anthropicUserContent }],
+        }),
+      });
 
-  async function callAnthropicMessagesFallback() {
-    const baseRoot = cleanBase
-      .replace(/\/chat\/completions$/i, "")
-      .replace(/\/messages$/i, "");
-    const anthropicEndpoint = baseRoot.endsWith("/v1")
-      ? `${baseRoot}/messages`
-      : `${baseRoot}/v1/messages`;
-
-    const anthropicContent =
-      inputType === "images"
-        ? [
-            ...imageDataUrls.slice(0, MAX_SLIDES).map((url) => {
-              const m = url.match(/^data:([^;]+);base64,(.+)$/);
-              const mediaType = m ? m[1] : "image/jpeg";
-              const base64Data = m ? m[2] : url;
-              return {
-                type: "image",
-                source: {
-                  type: "base64",
-                  media_type: mediaType,
-                  data: base64Data,
-                },
-              };
-            }),
-            {
-              type: "text",
-              text: `请识别以上 ${imageDataUrls.length} 张 PPT 截图中的全部文字内容（一字不删；若图中有蓝色/彩色标注的重点条目，请逐条核对颜色、精准对应重点项与常规项，严禁标反），按每张图对应 1 页的原则，用 ${theme} 风格重新排版输出单文件 HTML PPT。${text ? `\n补充要求：${text}` : ""}`,
-            },
-          ]
-        : userContent;
-
-    const aResp = await fetch(anthropicEndpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        Authorization: `Bearer ${apiKey}`,
-        "anthropic-version": "2023-06-01",
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 8192,
-        system: systemPrompt,
-        messages: [{ role: "user", content: anthropicContent }],
-      }),
-    });
-
-    const aText = await aResp.text().catch(() => "");
-    if (!aResp.ok) {
-      throw new Error(
-        `Claude 原生接口回退也失败 HTTP ${aResp.status}（${anthropicEndpoint}，模型 ${model}）：${aText.slice(0, 500)}`
-      );
+      const aText = await aResp.text().catch(() => "");
+      if (!aResp.ok) {
+        throw new Error(
+          `${prefix}Claude 原生接口回退失败 HTTP ${aResp.status}（${anthropicEndpoint}，模型 ${model}）：${aText.slice(0, 500)}`
+        );
+      }
+      let aData;
+      try {
+        aData = JSON.parse(aText);
+      } catch {
+        throw new Error(
+          `${prefix}Claude 原生接口返回的不是合法 JSON（${anthropicEndpoint}）：${aText.slice(0, 160)}`
+        );
+      }
+      if (aData?.stop_reason === "max_tokens") {
+        throw new Error(
+          `${prefix}Claude 模型输出达到长度上限被截断（stop_reason=max_tokens），为避免生成残缺页面已中止，请缩短内容或分批重试。`
+        );
+      }
+      if (Array.isArray(aData?.content)) {
+        return aData.content
+          .filter((b) => b && b.type === "text" && b.text)
+          .map((b) => b.text)
+          .join("\n");
+      }
+      return aData?.choices?.[0]?.message?.content || "";
     }
-    let aData;
+
+    let resp;
     try {
-      aData = JSON.parse(aText);
-    } catch {
+      resp = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.3,
+          max_tokens: maxTokens,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: openaiUserContent },
+          ],
+        }),
+      });
+    } catch (netErr) {
       throw new Error(
-        `Claude 原生接口返回的不是合法 JSON（${anthropicEndpoint}）：${aText.slice(0, 160)}`
+        `${prefix}网络请求失败（${endpoint}，模型 ${model}）：${netErr.message}。请检查 Base URL、网络连接或该接口是否允许浏览器跨域。`
       );
     }
-    if (Array.isArray(aData?.content)) {
-      return aData.content
-        .filter((b) => b && b.type === "text" && b.text)
-        .map((b) => b.text)
-        .join("\n");
-    }
-    return aData?.choices?.[0]?.message?.content || "";
-  }
 
-  let raw = "";
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => "");
-    if (resp.status === 400 && isClaudeModel && inputType === "images") {
-      raw = await callAnthropicMessagesFallback();
-    } else {
-      throw new Error(`AI 接口返回 HTTP ${resp.status}（${endpoint}，模型 ${model}）：${errText.slice(0, 500)}`);
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      if (resp.status === 400 && isClaudeModel && isImageRequest) {
+        return await callAnthropicMessagesFallback();
+      }
+      throw new Error(
+        `${prefix}AI 接口返回 HTTP ${resp.status}（${endpoint}，模型 ${model}）：${errText.slice(0, 500)}`
+      );
     }
-  } else {
+
     const respText = await resp.text();
     let data;
     try {
       data = JSON.parse(respText);
     } catch {
       throw new Error(
-        `AI 接口返回的不是合法 JSON（${endpoint}，模型 ${model}）：${respText.slice(0, 160)}`
+        `${prefix}AI 接口返回的不是合法 JSON（${endpoint}，模型 ${model}）：${respText.slice(0, 160)}`
       );
     }
-    raw = data?.choices?.[0]?.message?.content || "";
+    const choice = data?.choices?.[0];
+    if (choice?.finish_reason === "length") {
+      throw new Error(
+        `${prefix}模型输出达到长度上限被截断（finish_reason=length），为避免生成残缺页面已中止，请减少单次页数或缩短文案后重试。`
+      );
+    }
+    return choice?.message?.content || "";
   }
-  const htmlMatch =
-    raw.match(/```html\s*([\s\S]*?)```/i) ||
-    raw.match(/(<!DOCTYPE html[\s\S]*<\/html>)/i);
 
-  const html = (htmlMatch ? htmlMatch[1] : raw).trim();
-  if (!html.includes("<section") && !html.includes("slide")) {
-    throw new Error("模型返回内容未包含有效的 HTML 幻灯片结构，请重试或更换模型");
+  // 模式 1：截图输入 -> 逐张独立生成 + 自动合并（100% 杜绝多图截断与丢页）
+  if (inputType === "images") {
+    const urls = imageDataUrls.slice(0, MAX_SLIDES);
+    const allSections = [];
+    const allExtraStyles = [];
+
+    for (let i = 0; i < urls.length; i++) {
+      const pageNum = i + 1;
+      const total = urls.length;
+      const url = urls[i];
+      const stageLabel = total > 1 ? `第 ${pageNum} / ${total} 页` : "";
+      onProgress(
+        total > 1
+          ? `正在用 ${theme} 风格排版第 ${pageNum} / ${total} 页…`
+          : `正在用 ${theme} 风格排版截图…`
+      );
+
+      const promptText = `请识别这张 PPT 截图（第 ${pageNum} 页 / 共 ${total} 页）中的全部文字内容（一字不删；若图中有蓝色/彩色标注的重点条目，请逐条核对颜色、精准对应重点项与常规项，严禁标反），用 ${theme} 风格重新排版并仅输出这 1 页的 <section class="slide" data-slide="${pageNum}">...</section> 片段。${text ? `\n补充要求：${text}` : ""}`;
+
+      const openaiUserContent = [
+        { type: "text", text: promptText },
+        { type: "image_url", image_url: { url, detail: "auto" } },
+      ];
+
+      const m = url.match(/^data:([^;]+);base64,(.+)$/);
+      const anthropicUserContent = [
+        {
+          type: "image",
+          source: {
+            type: "base64",
+            media_type: m ? m[1] : "image/jpeg",
+            data: m ? m[2] : url,
+          },
+        },
+        { type: "text", text: promptText },
+      ];
+
+      const raw = await invokeSingleRequest({
+        openaiUserContent,
+        anthropicUserContent,
+        isImageRequest: true,
+        maxTokens: 8192,
+        stageLabel,
+      });
+
+      const { sections, extraStyles } = extractFragmentFromAiOutput(raw);
+      allSections.push(sections[0]);
+      allExtraStyles.push(...extraStyles);
+    }
+
+    return assembleGreeDeckHtml({
+      starterCss,
+      extraStyles: allExtraStyles,
+      sections: allSections,
+    });
   }
-  return html;
+
+  // 模式 2 & 3：PPTX 文本或粘贴文案
+  const userContent =
+    inputType === "pptx"
+      ? `以下是从原 PPTX 文件无损提取的逐页内容，请严格保留每页原文不删减，用 ${theme} 风格重新排版输出每页对应的 <section class="slide" data-slide="N">...</section> 片段：\n\n${text}`
+      : `请将以下文案用 ${theme} 风格排版输出对应的 <section class="slide" data-slide="1">...</section> 片段：\n\n${text}`;
+
+  onProgress(`正在用 ${theme} 风格生成排版…`);
+  const raw = await invokeSingleRequest({
+    openaiUserContent: userContent,
+    anthropicUserContent: userContent,
+    isImageRequest: false,
+    maxTokens: inputType === "pptx" || splitMode === "split" ? 16384 : 8192,
+  });
+
+  const { sections, extraStyles } = extractFragmentFromAiOutput(raw);
+  return assembleGreeDeckHtml({
+    starterCss,
+    extraStyles,
+    sections: sections.slice(0, MAX_SLIDES),
+  });
 }
 
 /**
