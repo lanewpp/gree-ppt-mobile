@@ -477,6 +477,7 @@ ${pagingRule}
       body: JSON.stringify({
         model,
         temperature: 0.3,
+        max_tokens: 8192,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userContent },
@@ -492,7 +493,15 @@ ${pagingRule}
     throw new Error(`AI 接口返回 HTTP ${resp.status}（${endpoint}，模型 ${model}）：${errText.slice(0, 500)}`);
   }
 
-  const data = await resp.json();
+  const respText = await resp.text();
+  let data;
+  try {
+    data = JSON.parse(respText);
+  } catch {
+    throw new Error(
+      `AI 接口返回的不是合法 JSON（${endpoint}，模型 ${model}）：${respText.slice(0, 160)}`
+    );
+  }
   const raw = data?.choices?.[0]?.message?.content || "";
   const htmlMatch =
     raw.match(/```html\s*([\s\S]*?)```/i) ||
