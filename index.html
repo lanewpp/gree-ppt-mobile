@@ -672,22 +672,22 @@
       <button class="modal-close" id="closeSettingsBtn">×</button>
     </div>
     <div class="preset-row">
+      <button class="preset-btn" data-preset="deepseek">DeepSeek V4.1 Flash（默认）</button>
       <button class="preset-btn" data-preset="qwen">通义千问（支持识图）</button>
       <button class="preset-btn" data-preset="doubao">豆包 / 火山方舟</button>
-      <button class="preset-btn" data-preset="deepseek">DeepSeek V4.1 Flash</button>
       <button class="preset-btn" data-preset="openai">OpenAI 兼容</button>
     </div>
     <div class="field">
-      <label>API Base URL</label>
-      <input type="text" id="apiBaseInput" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
+      <label>API Key（必填，仅保存在本机 localStorage）</label>
+      <input type="password" id="apiKeyInput" placeholder="请输入 DeepSeek API Key（sk-...）" />
     </div>
     <div class="field">
-      <label>Model 名称（截图输入需选支持视觉的模型）</label>
-      <input type="text" id="apiModelInput" placeholder="deepseek-flash / qwen-vl-max / gpt-4o" />
+      <label>API Base URL（已默认预填 DeepSeek，一般无需修改）</label>
+      <input type="text" id="apiBaseInput" placeholder="https://api.deepseek.com" />
     </div>
     <div class="field">
-      <label>API Key（保存在本机 localStorage）</label>
-      <input type="password" id="apiKeyInput" placeholder="sk-..." />
+      <label>Model 名称（已默认预填，可按需切换其他视觉模型）</label>
+      <input type="text" id="apiModelInput" placeholder="deepseek-flash" />
     </div>
     <button class="btn-primary" id="saveSettingsBtn">保存设置</button>
   </div>
@@ -735,11 +735,11 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // 加载本地 API 配置
+  // 加载本地 API 配置（默认预填 DeepSeek，用户只需输入 Key）
   function loadSettings() {
     const saved = JSON.parse(localStorage.getItem("gree_mobile_api") || "{}");
-    $("apiBaseInput").value = saved.base || PRESETS.qwen.base;
-    $("apiModelInput").value = saved.model || PRESETS.qwen.model;
+    $("apiBaseInput").value = saved.base || PRESETS.deepseek.base;
+    $("apiModelInput").value = saved.model || PRESETS.deepseek.model;
     $("apiKeyInput").value = saved.key || "";
     $("apiStatusDot").classList.toggle("is-ready", Boolean(saved.key));
   }
@@ -834,7 +834,10 @@
   });
 
   // API 设置弹窗
-  $("openSettingsBtn").addEventListener("click", () => $("settingsModal").classList.add("is-open"));
+  $("openSettingsBtn").addEventListener("click", () => {
+    $("settingsModal").classList.add("is-open");
+    if (!$("apiKeyInput").value.trim()) $("apiKeyInput").focus();
+  });
   $("closeSettingsBtn").addEventListener("click", () => $("settingsModal").classList.remove("is-open"));
   document.querySelectorAll(".preset-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -845,10 +848,12 @@
   });
   $("saveSettingsBtn").addEventListener("click", () => {
     const cfg = {
-      base: $("apiBaseInput").value.trim(),
-      model: $("apiModelInput").value.trim(),
+      base: $("apiBaseInput").value.trim() || PRESETS.deepseek.base,
+      model: $("apiModelInput").value.trim() || PRESETS.deepseek.model,
       key: $("apiKeyInput").value.trim(),
     };
+    $("apiBaseInput").value = cfg.base;
+    $("apiModelInput").value = cfg.model;
     localStorage.setItem("gree_mobile_api", JSON.stringify(cfg));
     $("apiStatusDot").classList.toggle("is-ready", Boolean(cfg.key));
     $("settingsModal").classList.remove("is-open");
@@ -904,9 +909,15 @@
   }
 
   async function runFullPipeline(splitMode = "single") {
-    const cfg = JSON.parse(localStorage.getItem("gree_mobile_api") || "{}");
-    if (!cfg.key || !cfg.base || !cfg.model) {
+    const saved = JSON.parse(localStorage.getItem("gree_mobile_api") || "{}");
+    const cfg = {
+      base: saved.base || PRESETS.deepseek.base,
+      model: saved.model || PRESETS.deepseek.model,
+      key: saved.key || "",
+    };
+    if (!cfg.key) {
       $("settingsModal").classList.add("is-open");
+      $("apiKeyInput").focus();
       return;
     }
 
