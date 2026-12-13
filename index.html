@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#003a75" />
+<title>格力精工蓝 PPT 助手 · 手机本地版</title>
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/pptxgen.bundle.js"></script>
+<style>
+  :root {
+    --bg: #f3f6fb;
+    --card: #ffffff;
+    --deep: #002b5c;
+    --navy: #003a75;
+    --blue: #0056b3;
+    --tech: #0078d7;
+    --cyan: #0ea5e9;
+    --soft-blue: #eef5ff;
+    --border: #d8e3f0;
+    --text: #0f1f38;
+    --text-2: #475b75;
+    --muted: #7688a1;
+    --danger-bg: #fff5f6;
+    --danger-bd: #f8cfd6;
+    --danger: #d9384e;
+    --ok: #0f766e;
+    --radius: 14px;
+    --font: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* 顶部精工蓝渐变头 */
+  .app-header {
+    background: linear-gradient(135deg, var(--deep) 0%, var(--blue) 75%, var(--tech) 100%);
+    color: #fff;
+    padding: 18px 16px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    box-shadow: 0 4px 16px rgba(0, 43, 92, 0.16);
+  }
+
+  .header-row {
+    max-width: 560px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand h1 {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  .brand p {
+    font-size: 11.5px;
+    opacity: 0.86;
+    margin-top: 2px;
+  }
+
+  .btn-settings {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .dot-status {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fbbf24;
+  }
+
+  .dot-status.is-ready { background: #34d399; }
+
+  /* 主内容容器 */
+  .container {
+    max-width: 560px;
+    margin: 14px auto 0;
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: 0 4px 14px rgba(0, 43, 92, 0.04);
+  }
+
+  .section-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--deep);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .limit-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--blue);
+    background: var(--soft-blue);
+    border: 1px solid #c5dcf6;
+    border-radius: 999px;
+    padding: 2px 9px;
+  }
+
+  /* 3 类输入 Tab */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: #f8fafd;
+    color: var(--text-2);
+    border-radius: 10px;
+    padding: 10px 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .tab-btn.is-active {
+    background: var(--soft-blue);
+    border-color: var(--blue);
+    color: var(--blue);
+    box-shadow: 0 2px 8px rgba(0, 86, 179, 0.1);
+  }
+
+  .panel { display: none; }
+  .panel.is-active { display: block; }
+
+  /* 上传区 */
+  .upload-box {
+    border: 1.5px dashed #b4cde9;
+    border-radius: 12px;
+    background: #f8fbff;
+    padding: 22px 14px;
+    text-align: center;
+    cursor: pointer;
+    display: block;
+  }
+
+  .upload-box strong {
+    display: block;
+    font-size: 14.5px;
+    color: var(--blue);
+    margin-bottom: 4px;
+  }
+
+  .upload-box span {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .upload-box input { display: none; }
+
+  .thumb-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .thumb-item {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #eef2f7;
+  }
+
+  .thumb-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .thumb-del {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15, 31, 56, 0.78);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* 文案输入框 */
+  textarea {
+    width: 100%;
+    min-height: 150px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+    background: #fbfdff;
+    resize: vertical;
+  }
+
+  textarea:focus, input[type="text"]:focus, input[type="password"]:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(0, 86, 179, 0.1);
+  }
+
+  .text-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .text-meta .warn {
+    color: var(--danger);
+    font-weight: 700;
+  }
+
+  .pptx-info {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--soft-blue);
+    border: 1px solid #c5dcf6;
+    font-size: 13px;
+    color: var(--deep);
+    display: none;
+  }
+
+  .pptx-info.is-show { display: block; }
+
+  .pptx-info.is-warn {
+    background: var(--danger-bg);
+    border-color: var(--danger-bd);
+    color: #8c2335;
+  }
+
+  /* 主题选择 */
+  .theme-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .theme-opt {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #f8fafd;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .theme-opt.is-active {
+    background: var(--soft-blue);
+    border-color: var(--blue);
+  }
+
+  .theme-opt strong {
+    display: block;
+    font-size: 13px;
+    color: var(--deep);
+  }
+
+  .theme-opt span {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* 按钮组 */
+  .btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, var(--deep) 0%, var(--blue) 100%);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0, 86, 179, 0.22);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    width: 100%;
+    border: 1px solid #bfd7f4;
+    border-radius: 12px;
+    padding: 11px 14px;
+    background: #ffffff;
+    color: var(--blue);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 9px;
+  }
+
+  /* 进度条 */
+  .progress-box {
+    display: none;
+    padding: 14px;
+    border-radius: 12px;
+    background: #eef5ff;
+    border: 1px solid #bfd7f4;
+    font-size: 13px;
+    color: var(--deep);
+    align-items: center;
+    gap: 10px;
+  }
+
+  .progress-box.is-show { display: flex; }
+
+  .error-box {
+    display: none;
+    padding: 13px 14px;
+    border-radius: 12px;
+    background: #fff5f6;
+    border: 1px solid #f4c2ca;
+    border-left: 4px solid var(--danger);
+    color: #8c2335;
+    font-size: 12.5px;
+    line-height: 1.55;
+    word-break: break-all;
+    white-space: pre-wrap;
+  }
+
+  .error-box.is-show { display: block; }
+
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2.5px solid #bfd7f4;
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 结果预览区 */
+  .result-card { display: none; }
+  .result-card.is-show { display: block; }
+
+  .result-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .stat-chip {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ok);
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .preview-slide {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .preview-slide img {
+    width: 100%;
+    display: block;
+  }
+
+  .preview-cap {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: #f8fafd;
+    border-top: 1px solid #edf2f7;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .download-row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 8px;
+  }
+
+  /* 弹窗（API 设置 + 超长文案拆页确认） */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 31, 56, 0.56);
+    z-index: 50;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .modal-mask.is-open { display: flex; }
+
+  .modal-sheet {
+    width: 100%;
+    max-width: 540px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 18px 16px 20px;
+    box-shadow: 0 -8px 30px rgba(0, 43, 92, 0.2);
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--deep);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .modal-close {
+    border: none;
+    background: #f1f5f9;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    color: var(--text-2);
+  }
+
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-2);
+    margin-bottom: 5px;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 13.5px;
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .preset-btn {
+    border: 1px solid #c5dcf6;
+    background: #f3f8ff;
+    color: var(--blue);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .confirm-desc {
+    font-size: 13.5px;
+    color: var(--text-2);
+    line-height: 1.6;
+    margin-bottom: 14px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-bd);
+  }
+
+  .confirm-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .note-footer {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 4px 8px;
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-row">
+    <div class="brand">
+      <h1>格力精工蓝 PPT 助手</h1>
+      <p>手机本地直出可编辑 .pptx · 零云主机 · 单次上限 10 页</p>
+    </div>
+    <button class="btn-settings" id="openSettingsBtn">
+      <span class="dot-status" id="apiStatusDot"></span>
+      <span>API 设置</span>
+    </button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 输入卡片 -->
+  <section class="card">
+    <div class="section-label">
+      <span>1. 选择输入方式</span>
+      <span class="limit-pill">单次最多 10 页</span>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn is-active" data-tab="images">PPT 截图</button>
+      <button class="tab-btn" data-tab="text">一段文案</button>
+      <button class="tab-btn" data-tab="pptx">旧 PPTX</button>
+    </div>
+
+    <!-- 输入 1：PPT 截图 -->
+    <div class="panel is-active" id="panel-images">
+      <label class="upload-box">
+        <strong>点击拍照或选择 PPT 截图</strong>
+        <span>支持多选，单次最多 10 张，每张图对应 1 页重排</span>
+        <input type="file" id="imageInput" accept="image/*" multiple />
+      </label>
+      <div class="thumb-grid" id="thumbGrid"></div>
+    </div>
+
+    <!-- 输入 2：一段文案 -->
+    <div class="panel" id="panel-text">
+      <textarea id="copyInput" placeholder="粘贴需要排版的文字内容…&#10;&#10;说明：默认按【单页 PPT】固定文案排布，一字不删；如果字数过多（超过 320 字），会自动弹窗请您确认是否拆页。"></textarea>
+      <div class="text-meta">
+        <span>当前字数：<strong id="charCount">0</strong> 字</span>
+        <span id="charHint">默认单页固定文案</span>
+      </div>
+    </div>
+
+    <!-- 输入 3：旧 PPTX -->
+    <div class="panel" id="panel-pptx">
+      <label class="upload-box">
+        <strong>点击选择手机里的 .pptx 文件</strong>
+        <span>在手机本地直接解析文字与表格，绝不上传至业务服务器（最多处理前 10 页）</span>
+        <input type="file" id="pptxInput" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" />
+      </label>
+      <div class="pptx-info" id="pptxInfo"></div>
+    </div>
+  </section>
+
+  <!-- 风格选择 -->
+  <section class="card">
+    <div class="section-label">
+      <span>2. 选择格力风格主题</span>
+    </div>
+    <div class="theme-row">
+      <button class="theme-opt is-active" data-theme="gree_v2">
+        <strong>gree_v2 结构化精工蓝</strong>
+        <span>推荐 · 虚线微图示 / 视窗链路</span>
+      </button>
+      <button class="theme-opt" data-theme="gree">
+        <strong>gree 经典工业蓝</strong>
+        <span>深海蓝顶栏 / 星环 / KPI 英雄卡</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 操作按钮 -->
+  <section class="card">
+    <button class="btn-primary" id="generateBtn">生成格力风可编辑 PPT</button>
+    <button class="btn-secondary" id="demoBtn">免 API 体验：用内置格力 3 页样板直出 .pptx</button>
+  </section>
+
+  <!-- 进度提示 -->
+  <div class="progress-box" id="progressBox">
+    <div class="spinner"></div>
+    <span id="progressText">处理中…</span>
+  </div>
+
+  <!-- 常驻错误诊断框 -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- 结果预览与下载 -->
+  <section class="card result-card" id="resultCard">
+    <div class="section-label">
+      <span>3. 效果预览与下载</span>
+      <span class="limit-pill">WPS / PowerPoint 可双击编辑</span>
+    </div>
+    <div class="result-stats" id="resultStats"></div>
+    <div class="preview-list" id="previewList"></div>
+    <div class="download-row">
+      <button class="btn-primary" id="downloadPptxBtn">下载可编辑 .pptx</button>
+      <button class="btn-secondary" id="downloadHtmlBtn" style="margin-top:0;">下载 HTML</button>
+    </div>
+  </section>
+
+  <p class="note-footer">
+    所有 PPT 解析、底板渲染与合成均在手机浏览器本地完成；建议安卓机使用 Chrome / Edge 浏览器打开。上传前请注意对涉密型号或数据脱敏。
+  </p>
+</main>
+
+<!-- API 设置弹窗 -->
+<div class="modal-mask" id="settingsModal">
+  <div class="modal-sheet">
+    <div class="modal-title">
+      <span>大模型 API 设置（仅存手机本地）</span>
+      <button class="modal-close" id="closeSettingsBtn">×</button>
+    </div>
+    <div class="preset-row">
+      <button class="preset-btn" data-preset="qwen">通义千问（支持识图）</button>
+      <button class="preset-btn" data-preset="doubao">豆包 / 火山方舟</button>
+      <button class="preset-btn" data-preset="deepseek">DeepSeek V4.1 Flash</button>
+      <button class="preset-btn" data-preset="openai">OpenAI 兼容</button>
+    </div>
+    <div class="field">
+      <label>API Base URL</label>
+      <input type="text" id="apiBaseInput" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" />
+    </div>
+    <div class="field">
+      <label>Model 名称（截图输入需选支持视觉的模型）</label>
+      <input type="text" id="apiModelInput" placeholder="deepseek-flash / qwen-vl-max / gpt-4o" />
+    </div>
+    <div class="field">
+      <label>API Key（保存在本机 localStorage）</label>
+      <input type="password" id="apiKeyInput" placeholder="sk-..." />
+    </div>
+    <button class="btn-primary" id="saveSettingsBtn">保存设置</button>
+  </div>
+</div>
+
+<!-- 输入 2 超长文案拆页确认弹窗 -->
+<div class="modal-mask" id="splitModal">
+  <div class="modal-sheet">
+    <div class="modal-title">
+      <span>文案偏长，请确认是否拆页</span>
+      <button class="modal-close" id="closeSplitBtn">×</button>
+    </div>
+    <div class="confirm-desc" id="splitDesc"></div>
+    <div class="confirm-actions">
+      <button class="btn-primary" id="confirmSingleBtn">A. 保持单页（一字不删，紧凑排布）</button>
+      <button class="btn-secondary" id="confirmSplitBtn" style="margin-top:0;">B. 智能拆分为多页（最多 10 页，不删核心内容）</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import {
+    MAX_SLIDES,
+    SINGLE_SLIDE_CHAR_WARN,
+    extractPptxInBrowser,
+    compressImageToDataUrl,
+    callAiGenerateHtml,
+    compileHtmlToEditablePptx,
+  } from "./engine.js";
+
+  const state = {
+    activeTab: "images",
+    theme: "gree_v2",
+    images: [], // [{ name, dataUrl }]
+    pptxExtracted: null,
+    lastResult: null,
+  };
+
+  const PRESETS = {
+    qwen: { base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-vl-max" },
+    doubao: { base: "https://ark.cn-beijing.volces.com/api/v3", model: "doubao-1-5-vision-pro-32k-250115" },
+    deepseek: { base: "https://api.deepseek.com", model: "deepseek-flash" },
+    openai: { base: "https://api.openai.com/v1", model: "gpt-4o" },
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  // 加载本地 API 配置
+  function loadSettings() {
+    const saved = JSON.parse(localStorage.getItem("gree_mobile_api") || "{}");
+    $("apiBaseInput").value = saved.base || PRESETS.qwen.base;
+    $("apiModelInput").value = saved.model || PRESETS.qwen.model;
+    $("apiKeyInput").value = saved.key || "";
+    $("apiStatusDot").classList.toggle("is-ready", Boolean(saved.key));
+  }
+  loadSettings();
+
+  // Tab 切换
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeTab = btn.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("is-active", p.id === `panel-${state.activeTab}`));
+    });
+  });
+
+  // 主题切换
+  document.querySelectorAll(".theme-opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.theme = btn.dataset.theme;
+      document.querySelectorAll(".theme-opt").forEach((b) => b.classList.toggle("is-active", b === btn));
+    });
+  });
+
+  // 输入 1：截图选择（硬限 10 张）
+  function renderThumbs() {
+    const grid = $("thumbGrid");
+    grid.innerHTML = "";
+    state.images.forEach((img, idx) => {
+      const div = document.createElement("div");
+      div.className = "thumb-item";
+      div.innerHTML = `<img src="${img.dataUrl}" alt="截图${idx + 1}" /><button class="thumb-del" data-idx="${idx}">×</button>`;
+      grid.appendChild(div);
+    });
+    grid.querySelectorAll(".thumb-del").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.images.splice(parseInt(btn.dataset.idx, 10), 1);
+        renderThumbs();
+      });
+    });
+  }
+
+  $("imageInput").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const remain = MAX_SLIDES - state.images.length;
+    if (files.length > remain) {
+      alert(`单次最多处理 ${MAX_SLIDES} 页截图，已自动保留前 ${remain} 张。`);
+    }
+    const take = files.slice(0, Math.max(0, remain));
+    for (const f of take) {
+      try {
+        const dataUrl = await compressImageToDataUrl(f);
+        state.images.push({ name: f.name, dataUrl });
+      } catch (err) {
+        alert(`读取图片 ${f.name} 失败：${err.message}`);
+      }
+    }
+    e.target.value = "";
+    renderThumbs();
+  });
+
+  // 输入 2：文案字数实时统计
+  $("copyInput").addEventListener("input", () => {
+    const len = $("copyInput").value.replace(/\s+/g, "").length;
+    $("charCount").textContent = len;
+    const hint = $("charHint");
+    if (len > SINGLE_SLIDE_CHAR_WARN) {
+      hint.textContent = `超过 ${SINGLE_SLIDE_CHAR_WARN} 字，生成时会询问是否拆页`;
+      hint.className = "warn";
+    } else {
+      hint.textContent = "默认单页固定文案";
+      hint.className = "";
+    }
+  });
+
+  // 输入 3：本地解析旧 PPTX（硬限 10 页）
+  $("pptxInput").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const infoEl = $("pptxInfo");
+    try {
+      const parsed = await extractPptxInBrowser(file, MAX_SLIDES);
+      state.pptxExtracted = { fileName: file.name, ...parsed };
+      infoEl.className = parsed.exceededLimit ? "pptx-info is-show is-warn" : "pptx-info is-show";
+      infoEl.innerHTML = parsed.exceededLimit
+        ? `<strong>${file.name}</strong> 共检测到 <strong>${parsed.totalSlides} 页</strong>，超出单次 ${MAX_SLIDES} 页上限。已自动截取 <strong>前 ${MAX_SLIDES} 页</strong> 原文准备重排（如需全部处理请分批）。`
+        : `已本地解析 <strong>${file.name}</strong>（共 <strong>${parsed.totalSlides} 页</strong>），原文与表格已无损提取。`;
+    } catch (err) {
+      state.pptxExtracted = null;
+      infoEl.className = "pptx-info is-show is-warn";
+      infoEl.textContent = `解析失败：${err.message}`;
+    }
+  });
+
+  // API 设置弹窗
+  $("openSettingsBtn").addEventListener("click", () => $("settingsModal").classList.add("is-open"));
+  $("closeSettingsBtn").addEventListener("click", () => $("settingsModal").classList.remove("is-open"));
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = PRESETS[btn.dataset.preset];
+      $("apiBaseInput").value = p.base;
+      $("apiModelInput").value = p.model;
+    });
+  });
+  $("saveSettingsBtn").addEventListener("click", () => {
+    const cfg = {
+      base: $("apiBaseInput").value.trim(),
+      model: $("apiModelInput").value.trim(),
+      key: $("apiKeyInput").value.trim(),
+    };
+    localStorage.setItem("gree_mobile_api", JSON.stringify(cfg));
+    $("apiStatusDot").classList.toggle("is-ready", Boolean(cfg.key));
+    $("settingsModal").classList.remove("is-open");
+  });
+
+  // 进度与结果渲染
+  function setLoading(loading, text = "") {
+    $("generateBtn").disabled = loading;
+    $("demoBtn").disabled = loading;
+    $("progressBox").classList.toggle("is-show", loading);
+    if (text) $("progressText").textContent = text;
+  }
+
+  function showResult(res) {
+    state.lastResult = res;
+    const sizeKb = Math.round(res.pptxBlob.size / 1024);
+    $("resultStats").innerHTML = `
+      <span class="stat-chip">共 ${res.slideCount} 页</span>
+      <span class="stat-chip">${res.totalTextBoxes} 个可编辑文本框</span>
+      <span class="stat-chip">PPTX 约 ${sizeKb} KB</span>
+      ${res.truncatedFrom ? `<span class="stat-chip" style="color:#8c2335;background:#fff5f6;border-color:#f8cfd6;">已按上限截取前 ${MAX_SLIDES} / ${res.truncatedFrom} 页</span>` : ""}
+    `;
+    const list = $("previewList");
+    list.innerHTML = "";
+    res.previewImages.forEach((url, i) => {
+      const card = document.createElement("div");
+      card.className = "preview-slide";
+      card.innerHTML = `<img src="${url}" alt="第 ${i + 1} 页预览" /><div class="preview-cap"><span>第 ${i + 1} 页</span><span>16:9 · 2K 底板 + 原生可编辑文字</span></div>`;
+      list.appendChild(card);
+    });
+    $("resultCard").classList.add("is-show");
+    $("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function showError(msg, meta = {}) {
+    const box = $("errorBox");
+    if (!msg) {
+      box.classList.remove("is-show");
+      box.textContent = "";
+      return;
+    }
+    box.textContent = `生成失败：${msg}`;
+    box.classList.add("is-show");
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const host = location.hostname || "";
+    if (host === "localhost" || host === "127.0.0.1" || host.startsWith("192.168.") || host.startsWith("10.")) {
+      fetch("/__client_log", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ level: "error", message: msg, ...meta }),
+      }).catch(() => {});
+    }
+  }
+
+  async function runFullPipeline(splitMode = "single") {
+    const cfg = JSON.parse(localStorage.getItem("gree_mobile_api") || "{}");
+    if (!cfg.key || !cfg.base || !cfg.model) {
+      $("settingsModal").classList.add("is-open");
+      return;
+    }
+
+    showError("");
+    try {
+      setLoading(true, "正在调用大模型按格力精工蓝规范排版…");
+      const html = await callAiGenerateHtml({
+        apiBase: cfg.base,
+        apiKey: cfg.key,
+        model: cfg.model,
+        theme: state.theme,
+        inputType: state.activeTab,
+        text: state.activeTab === "pptx" ? state.pptxExtracted.markdown : $("copyInput").value.trim(),
+        imageDataUrls: state.images.map((i) => i.dataUrl),
+        splitMode,
+      });
+
+      const res = await compileHtmlToEditablePptx(html, {
+        maxSlides: MAX_SLIDES,
+        onProgress: (msg) => setLoading(true, msg),
+      });
+      showResult(res);
+    } catch (err) {
+      showError(err.message, {
+        inputType: state.activeTab,
+        model: cfg.model,
+        base: cfg.base,
+      });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // 主生成按钮
+  $("generateBtn").addEventListener("click", () => {
+    if (state.activeTab === "images") {
+      if (!state.images.length) return alert("请先拍照或选择至少 1 张 PPT 截图。");
+      runFullPipeline("single");
+    } else if (state.activeTab === "pptx") {
+      if (!state.pptxExtracted) return alert("请先选择一个 .pptx 文件。");
+      runFullPipeline("single");
+    } else {
+      const txt = $("copyInput").value.trim();
+      if (!txt) return alert("请先粘贴需要排版的文案。");
+      const charLen = txt.replace(/\s+/g, "").length;
+      if (charLen > SINGLE_SLIDE_CHAR_WARN) {
+        $("splitDesc").innerHTML = `检测到这段文案共有 <strong>${charLen} 字</strong>（超过单页舒适阈值 ${SINGLE_SLIDE_CHAR_WARN} 字）。<br/>默认按单页固定文案排布可能会略显紧凑，请确认您的排版方式：`;
+        $("splitModal").classList.add("is-open");
+      } else {
+        runFullPipeline("single");
+      }
+    }
+  });
+
+  $("closeSplitBtn").addEventListener("click", () => $("splitModal").classList.remove("is-open"));
+  $("confirmSingleBtn").addEventListener("click", () => {
+    $("splitModal").classList.remove("is-open");
+    runFullPipeline("single");
+  });
+  $("confirmSplitBtn").addEventListener("click", () => {
+    $("splitModal").classList.remove("is-open");
+    runFullPipeline("split");
+  });
+
+  // 免 API 本地 Demo 一键测试
+  async function runLocalDemo() {
+    try {
+      setLoading(true, "正在加载内置格力 V2 样板并本地导出可编辑 .pptx…");
+      const resp = await fetch("demo-gree-v2.html");
+      if (!resp.ok) throw new Error("无法加载 demo-gree-v2.html");
+      const html = await resp.text();
+      const res = await compileHtmlToEditablePptx(html, {
+        maxSlides: MAX_SLIDES,
+        onProgress: (msg) => setLoading(true, msg),
+      });
+      showResult(res);
+      return res;
+    } catch (err) {
+      alert(`Demo 运行失败：${err.message}`);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  $("demoBtn").addEventListener("click", () => runLocalDemo());
+
+  // 暴露测试钩子，便于自动化验收
+  window.__runLocalDemoForTest = runLocalDemo;
+  if (new URLSearchParams(window.location.search).get("autodemo") === "1") {
+    runLocalDemo();
+  }
+
+  // 下载按钮
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  $("downloadPptxBtn").addEventListener("click", () => {
+    if (!state.lastResult) return;
+    const ts = new Date().toISOString().slice(0, 10);
+    triggerDownload(state.lastResult.pptxBlob, `gree-ppt-${ts}.pptx`);
+  });
+
+  $("downloadHtmlBtn").addEventListener("click", () => {
+    if (!state.lastResult) return;
+    const ts = new Date().toISOString().slice(0, 10);
+    const blob = new Blob([state.lastResult.htmlString], { type: "text/html;charset=utf-8" });
+    triggerDownload(blob, `gree-ppt-${ts}.html`);
+  });
+</script>
+</body>
+</html>

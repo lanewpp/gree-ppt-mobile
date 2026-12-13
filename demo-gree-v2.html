@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>智能制造流程优化示例（脱敏演示版）</title>
+<style>
+  :root {
+    --brand: #005BAC;
+    --brand-deep: #003D7A;
+    --brand-soft: #EEF5FC;
+    --border: #D9E2EC;
+    --ink: #0F172A;
+    --ink-2: #334155;
+    --muted: #64748B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    background: #F1F5F9;
+    color: var(--ink);
+  }
+  .deck { width: 1280px; margin: 0 auto; }
+  .slide {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    background: #FFFFFF;
+    padding: 36px 52px 32px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .slide::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #003D7A 0%, #005BAC 60%, #1E88E5 100%);
+  }
+  .hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 18px;
+  }
+  .kicker {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    color: var(--brand);
+    margin-bottom: 4px;
+  }
+  .title {
+    font-size: 30px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    border: 1px solid #C6DDF5;
+    color: var(--brand);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .banner {
+    background: #F8FAFC;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--brand);
+    border-radius: 10px;
+    padding: 13px 18px;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--ink-2);
+    margin-bottom: 20px;
+  }
+  .grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+  }
+  .card {
+    background: #FFFFFF;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card.is-focus {
+    border-color: var(--brand);
+    box-shadow: 0 6px 20px rgba(0, 91, 172, 0.08);
+  }
+  .card-hd {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--brand-deep);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--brand);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+  .item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 13.5px;
+    color: var(--ink-2);
+    line-height: 1.4;
+  }
+  .item.is-key {
+    background: var(--brand-soft);
+    border-color: #BBD8F6;
+    color: var(--brand-deep);
+    font-weight: 700;
+  }
+  .ft {
+    margin-top: 16px;
+    padding-left: 12px;
+    border-left: 3px solid var(--brand);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+  <section class="slide">
+    <div class="hd">
+      <div>
+        <div class="kicker">SMART MANUFACTURING · DEMO</div>
+        <h1 class="title">生产工艺全流程数字化升级示例</h1>
+      </div>
+      <div class="badge">演示样板 · 可直接导出编辑</div>
+    </div>
+    <div class="banner">
+      围绕需求评审、方案设计、物料协同与质量闭环四大核心环节推进标准化与信息化升级，显著缩短项目交付周期并提升过程可追溯性（蓝色高亮项为年度重点建设方向）。
+    </div>
+    <div class="grid-4">
+      <div class="card">
+        <div class="card-hd"><span class="card-title">需求评审</span><span class="chip">01</span></div>
+        <div class="items">
+          <div class="item">前置技术指标核查</div>
+          <div class="item">跨部门变更联动管控</div>
+          <div class="item is-key">需求模板结构化录入</div>
+          <div class="item is-key">历史方案智能检索复用</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-title">方案设计</span><span class="chip">02</span></div>
+        <div class="items">
+          <div class="item">分级分类评审机制</div>
+          <div class="item is-key">关键节点进度自动预警</div>
+          <div class="item is-key">任务工单按角色自动分派</div>
+          <div class="item">标准作业规范在线修订</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-title">物料协同</span><span class="chip">03</span></div>
+        <div class="items">
+          <div class="item">加急项目绿色通道</div>
+          <div class="item">来料异常升级闭环</div>
+          <div class="item is-key">工装与物料台账自动同步</div>
+          <div class="item is-key">交付周期可视化追踪</div>
+        </div>
+      </div>
+      <div class="card is-focus">
+        <div class="card-hd"><span class="card-title">质量闭环</span><span class="chip">04</span></div>
+        <div class="items">
+          <div class="item is-key">首件验证优先排程机制</div>
+          <div class="item">检测数据与项目系统打通</div>
+          <div class="item">报告归档与知识沉淀</div>
+          <div class="item is-key">异常根因复盘自动触发</div>
+        </div>
+      </div>
+    </div>
+    <div class="ft">
+      <span>示例说明：本页为公开演示用通用文案，可在 WPS / PowerPoint 中自由编辑每一段文字。</span>
+      <span>01 / 01</span>
+    </div>
+  </section>
+</div>
+</body>
+</html>
