@@ -123,6 +123,7 @@ export async function extractPptxInBrowser(file, limit = MAX_SLIDES) {
     processedSlides: takeFiles.length,
     exceededLimit: totalSlides > limit,
     markdown: sections.join("\n\n---\n\n"),
+    slideMarkdowns: sections,
   };
 }
 
@@ -289,6 +290,7 @@ export async function callAiGenerateHtml({
   theme = "gree_v2",
   inputType,
   text = "",
+  pptxSlides = [],
   imageDataUrls = [],
   splitMode = "single", // "single" | "split"
   onProgress = () => {},
@@ -298,6 +300,8 @@ export async function callAiGenerateHtml({
     ? cleanBase
     : `${cleanBase}/chat/completions`;
   const isClaudeModel = /claude/i.test(model || "");
+  const isDeepSeekModel = /deepseek/i.test(model || "") && !/reasoner|r1/i.test(model || "");
+  const safeMaxTokens = (requested) => (isDeepSeekModel ? Math.min(requested, 8192) : requested);
 
   const greeV2StarterCss = `/* gree_v2 精工蓝标准骨架（必须完整保留并复用这些组件类，禁止退化成传统深蓝大顶栏） */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -568,9 +572,7 @@ html, body { width: 100%; height: 100%; background: #dce5f2; font-family: "PingF
       ? splitMode === "split"
         ? `用户已明确同意拆页：请将以下文案按逻辑拆分为 2 至 ${MAX_SLIDES} 页（严禁超过 ${MAX_SLIDES} 页），全文核心内容不删减。`
         : `【铁律】用户发来的是一段单页固定文案：必须严格排在 1 页 <section class="slide is-active" data-slide="1"> 内，严禁拆成多页，严禁删减或改写原文。`
-      : inputType === "images"
-        ? `【铁律】本次只处理当前提供的 1 张截图，必须严格输出且仅输出 1 个 <section class="slide" data-slide="N">...</section>，原图全部文字一字不删。`
-        : `请严格按原稿页数逐页重排（严禁超过 ${MAX_SLIDES} 页），每页固定文案一字不删，绝不擅自拆合页面。`;
+      : `【铁律】本次只处理当前提供的这 1 页原稿，必须严格输出且仅输出 1 个 <section class="slide" data-slide="N">...</section>，全部文字一字不删，绝不擅自拆合页面。`;
 
   const systemPrompt = `你是顶级企业级 HTML PPT 视觉设计师，专精格力制造业精工蓝汇报排版。
 ${styleGuide}
@@ -737,7 +739,7 @@ ${pagingRule}
         openaiUserContent,
         anthropicUserContent,
         isImageRequest: true,
-        maxTokens: 8192,
+        maxTokens: safeMaxTokens(8192),
         stageLabel,
       });
 
@@ -753,18 +755,62 @@ ${pagingRule}
     });
   }
 
-  // 模式 2 & 3：PPTX 文本或粘贴文案
-  const userContent =
-    inputType === "pptx"
-      ? `以下是从原 PPTX 文件无损提取的逐页内容，请严格保留每页原文不删减，用 ${theme} 风格重新排版输出每页对应的 <section class="slide" data-slide="N">...</section> 片段：\n\n${text}`
-      : `请将以下文案用 ${theme} 风格排版输出对应的 <section class="slide" data-slide="1">...</section> 片段：\n\n${text}`;
+  // 模式 2：PPTX 文件 -> 同样逐页独立生成 + 自动合并（兼容 DeepSeek 8192 上限且 10 页零截断）
+  if (inputType === "pptx") {
+    const pages = (
+      Array.isArray(pptxSlides) && pptxSlides.length
+        ? pptxSlides
+        : text.split(/\n\s*---\s*\n/).map((s) => s.trim()).filter(Boolean)
+    ).slice(0, MAX_SLIDES);
+
+    if (!pages.length) {
+      throw new Error("未检测到可排版的 PPTX 页面内容");
+    }
+
+    const allSections = [];
+    const allExtraStyles = [];
+
+    for (let i = 0; i < pages.length; i++) {
+      const pageNum = i + 1;
+      const total = pages.length;
+      const stageLabel = total > 1 ? `第 ${pageNum} / ${total} 页` : "";
+      onProgress(
+        total > 1
+          ? `正在用 ${theme} 风格重排 PPTX 第 ${pageNum} / ${total} 页…`
+          : `正在用 ${theme} 风格重排 PPTX…`
+      );
+
+      const pagePrompt = `以下是从原 PPTX 文件无损提取的第 ${pageNum} 页（共 ${total} 页）内容，请严格保留全部原文一字不删，用 ${theme} 风格重新排版并仅输出这 1 页的 <section class="slide" data-slide="${pageNum}">...</section> 片段：\n\n${pages[i]}`;
+
+      const raw = await invokeSingleRequest({
+        openaiUserContent: pagePrompt,
+        anthropicUserContent: pagePrompt,
+        isImageRequest: false,
+        maxTokens: safeMaxTokens(8192),
+        stageLabel,
+      });
+
+      const { sections, extraStyles } = extractFragmentFromAiOutput(raw);
+      allSections.push(sections[0]);
+      allExtraStyles.push(...extraStyles);
+    }
+
+    return assembleGreeDeckHtml({
+      starterCss,
+      extraStyles: allExtraStyles,
+      sections: allSections,
+    });
+  }
+
+  // 模式 3：粘贴文案
+  const userContent = `请将以下文案用 ${theme} 风格排版输出对应的 <section class="slide" data-slide="1">...</section> 片段：\n\n${text}`;
 
   onProgress(`正在用 ${theme} 风格生成排版…`);
   const raw = await invokeSingleRequest({
     openaiUserContent: userContent,
     anthropicUserContent: userContent,
     isImageRequest: false,
-    maxTokens: inputType === "pptx" || splitMode === "split" ? 16384 : 8192,
+    maxTokens: safeMaxTokens(splitMode === "split" ? 16384 : 8192),
   });
 
   const { sections, extraStyles } = extractFragmentFromAiOutput(raw);

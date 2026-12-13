@@ -716,7 +716,7 @@
     compressImageToDataUrl,
     callAiGenerateHtml,
     compileHtmlToEditablePptx,
-  } from "./engine.js?v=20261213d";
+  } from "./engine.js?v=20261213e";
 
   const state = {
     activeTab: "images",
@@ -920,6 +920,7 @@
         theme: state.theme,
         inputType: state.activeTab,
         text: state.activeTab === "pptx" ? state.pptxExtracted.markdown : $("copyInput").value.trim(),
+        pptxSlides: state.activeTab === "pptx" ? state.pptxExtracted.slideMarkdowns : [],
         imageDataUrls: state.images.map((i) => i.dataUrl),
         splitMode,
         onProgress: (msg) => setLoading(true, msg),
