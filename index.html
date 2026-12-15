@@ -288,7 +288,7 @@
   /* 主题选择 */
   .theme-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 8px;
   }
 
@@ -613,19 +613,15 @@
     </div>
   </section>
 
-  <!-- 风格选择 -->
+  <!-- 当前风格 -->
   <section class="card">
     <div class="section-label">
-      <span>2. 选择格力风格主题</span>
+      <span>2. 当前格力风格主题</span>
     </div>
     <div class="theme-row">
-      <button class="theme-opt is-active" data-theme="gree_v2">
-        <strong>gree_v2 结构化精工蓝</strong>
-        <span>推荐 · 虚线微图示 / 视窗链路</span>
-      </button>
-      <button class="theme-opt" data-theme="gree">
+      <button class="theme-opt is-active" data-theme="gree">
         <strong>gree 经典工业蓝</strong>
-        <span>深海蓝顶栏 / 星环 / KPI 英雄卡</span>
+        <span>纯白蓝图点阵 / 编号铭牌页眉 / 双色精密图标</span>
       </button>
     </div>
   </section>
@@ -716,11 +712,11 @@
     compressImageToDataUrl,
     callAiGenerateHtml,
     compileHtmlToEditablePptx,
-  } from "./engine.js?v=20261213e";
+  } from "./engine.js?v=20261216d";
 
   const state = {
     activeTab: "images",
-    theme: "gree_v2",
+    theme: "gree",
     images: [], // [{ name, dataUrl }]
     pptxExtracted: null,
     lastResult: null,
