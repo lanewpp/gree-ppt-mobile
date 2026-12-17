@@ -268,9 +268,9 @@ export function assembleGreeDeckHtml({
       return `<section${a}>`;
     });
 
-    // 同步修正 gree 经典风页脚页码（例如 01 / 01 -> 01 / 03）
+    // 同步修正 gree 经典风 / 工艺工程风页脚页码（例如 01 / 01 -> 01 / 03）
     out = out.replace(
-      /(<div\s+class=["'][^"']*g1-footer-page[^"']*["'][^>]*>)[\s\S]*?(<\/div>)/i,
+      /(<(?:div|span)\s+class=["'][^"']*(?:g1-footer-page|pe-footer-page)[^"']*["'][^>]*>)[\s\S]*?(<\/(?:div|span)>)/i,
       `$1${pad2(pageNum)} / ${pad2(total)}$2`
     );
     return out;
@@ -626,10 +626,321 @@ html, body { width: 100%; height: 100%; background: #dce5f2; font-family: "PingF
 .g1-footer-dot { width: 6px; height: 6px; border-radius: 2px; background: #0078d7; }
 .g1-footer-page { font-family: "JetBrains Mono", Menlo, monospace; font-weight: 700; color: #0056b3; }`;
 
-  const starterCss = theme === "gree" ? greeV1StarterCss : greeV2StarterCss;
+  const processEngineeringStarterCss = `/* process-engineering 工艺工程风标准骨架（冷白工程底 + 深海蓝通栏顶栏 + 左上24px朱红锁块 + 右上红胶囊 + 底部小结栏） */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #dfe5f0; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; color: #112851; overflow: hidden; }
+.deck-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+.deck-canvas { position: relative; width: 1280px; height: 720px; background: #f8f9fd; overflow: hidden; box-shadow: 0 24px 68px rgba(17,40,81,0.18); }
+.slide { position: absolute; inset: 0; width: 1280px; height: 720px; padding: 0; display: none; flex-direction: column; background: #f8f9fd; color: #112851; overflow: hidden; font-variant-numeric: tabular-nums; }
+.slide.is-active { display: flex; }
+/* 顶部深海蓝通栏 + 最左 24px 工业朱红锁块 + 右上红胶囊 */
+.pe-header { height: 62px; padding: 0 40px 0 42px; background: linear-gradient(90deg, #c83428 0, #c83428 24px, #112851 24px, #112851 100%); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+.pe-title-wrap { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.pe-title { font-size: 27px; font-weight: 800; color: #ffffff; letter-spacing: 0.01em; line-height: 1.2; white-space: nowrap; }
+.pe-subtitle { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.78); line-height: 1.2; }
+.pe-part-badge { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 18px; border-radius: 999px; background: #c83428; color: #ffffff; font-family: "JetBrains Mono", Menlo, monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; flex-shrink: 0; }
+/* 正文主区与底部「| 小结」收束栏 */
+.pe-body { flex: 1; min-height: 0; padding: 18px 40px 14px; display: flex; flex-direction: column; gap: 12px; }
+.pe-footer { height: 42px; padding: 0 40px; background: #f8f9fd; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+.pe-footer-left { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13.5px; color: #334155; }
+.pe-summary-bar { width: 4px; height: 15px; border-radius: 1px; background: #c83428; flex-shrink: 0; }
+.pe-summary-tag { font-size: 13.5px; font-weight: 800; color: #c83428; white-space: nowrap; flex-shrink: 0; }
+.pe-summary-text { font-size: 13.5px; color: #334155; line-height: 1.35; }
+.pe-footer-page { font-family: "JetBrains Mono", Menlo, monospace; font-size: 12.5px; font-weight: 700; color: #5b6b82; white-space: nowrap; flex-shrink: 0; }
+/* 导语、高亮与分区标题 */
+.pe-banner { background: #ffffff; border: 1px solid #dde5f0; border-left: 4px solid #c83428; border-radius: 8px; padding: 10px 15px; font-size: 13.8px; line-height: 1.52; color: #334155; flex-shrink: 0; box-shadow: 0 3px 10px rgba(17,40,81,0.04); }
+.pe-hl { color: #112851; font-weight: 800; }
+.pe-num-alert { color: #c83428; font-weight: 800; }
+.pe-sec-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
+.pe-sec-heading { position: relative; padding-left: 11px; font-size: 15px; font-weight: 800; color: #112851; line-height: 1.25; }
+.pe-sec-heading::before { content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 4px; height: 14px; border-radius: 1px; background: #c83428; }
+.pe-key-tag { display: inline-flex; align-items: center; justify-content: center; padding: 3px 11px; border-radius: 999px; background: #eef2f9; border: 1px solid #ced9ea; color: #112851; font-size: 12px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.pe-key-tag.is-red { background: #fcede8; border-color: #f2c6be; color: #c83428; }
+/* 栅格与布局容器 */
+.pe-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 11px; }
+.pe-grid-2 { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pe-grid-3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.pe-grid-4 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.pe-grid-5 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.pe-grid-2.is-auto, .pe-grid-3.is-auto { flex: 0 0 auto; min-height: auto; }
+.pe-grid-2.is-grow, .pe-grid-3.is-grow { flex: 1 1 auto; min-height: 0; }
+.pe-exec-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 154px 1fr 360px; gap: 16px; }
+/* 卡片体系（纯白卡 / 深海蓝主力卡 / 朱红警示卡 / 浅蓝辅卡） */
+.pe-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(17,40,81,0.05); display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+.pe-card.is-compact { padding: 11px 14px; gap: 7px; }
+.pe-card.is-alert { background: #fcede8; border-color: #f2c6be; box-shadow: none; }
+.pe-card.is-navy { background: linear-gradient(160deg, #112851 0%, #1e3c72 100%); border: none; color: #ffffff; box-shadow: 0 8px 22px rgba(17,40,81,0.18); }
+.pe-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid #eaf0f7; flex-shrink: 0; }
+.pe-card.is-alert .pe-card-head { border-bottom-color: #f2c6be; }
+.pe-card-title { font-size: 15px; font-weight: 800; color: #112851; line-height: 1.25; }
+.pe-card.is-alert .pe-card-title { color: #c83428; }
+.pe-soft-box { background: #eef3fa; border: 1px solid #dce5f2; border-radius: 7px; padding: 10px 13px; font-size: 13.5px; line-height: 1.5; color: #334155; }
+.pe-alert-box { background: #fcede8; border: 1px solid #f2c6be; border-left: 3.5px solid #c83428; border-radius: 7px; padding: 10px 13px; font-size: 13.5px; line-height: 1.5; color: #6e1c16; }
+/* 三阶工程蓝 + 朱红渐变章头卡（目录 / 分模块卡） */
+.pe-panel { background: #ffffff; border: 1px solid #dce5f2; border-radius: 10px; box-shadow: 0 4px 14px rgba(17,40,81,0.05); overflow: hidden; display: flex; flex-direction: column; }
+.pe-panel-head { padding: 11px 15px; color: #ffffff; background: linear-gradient(135deg, #112851 0%, #233e73 100%); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+.pe-panel-head.is-tier-2 { background: linear-gradient(135deg, #2e508e 0%, #476aa8 100%); }
+.pe-panel-head.is-tier-3 { background: linear-gradient(135deg, #6280b6 0%, #8ba5d0 100%); }
+.pe-panel-head.is-alert { background: linear-gradient(135deg, #d23a2d 0%, #e2665e 100%); }
+.pe-panel-head.is-muted { background: linear-gradient(135deg, #52678b 0%, #7d92b4 100%); }
+.pe-panel-title { font-size: 15.5px; font-weight: 800; color: #ffffff; line-height: 1.25; }
+.pe-panel-tag { display: inline-flex; align-items: center; justify-content: center; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3); color: #ffffff; font-family: "JetBrains Mono", Menlo, monospace; font-size: 10.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.pe-panel-body { flex: 1; min-height: 0; padding: 12px 15px; display: flex; flex-direction: column; gap: 9px; }
+.pe-tier-box { border-radius: 7px; padding: 10px 12px; color: #ffffff; text-align: center; background: linear-gradient(135deg, #112851 0%, #233e73 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.pe-tier-box.is-tier-2 { background: linear-gradient(135deg, #2e508e 0%, #476aa8 100%); }
+.pe-tier-box.is-tier-3 { background: linear-gradient(135deg, #6280b6 0%, #8ba5d0 100%); }
+.pe-tier-box.is-alert { background: linear-gradient(135deg, #d23a2d 0%, #e2665e 100%); }
+/* 状态胶囊、编号与列表 */
+.pe-pill-navy { display: inline-flex; align-items: center; justify-content: center; padding: 2px 9px; border-radius: 4px; background: #112851; color: #ffffff; font-size: 11.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.pe-pill-red { display: inline-flex; align-items: center; justify-content: center; padding: 2px 9px; border-radius: 4px; background: #c83428; color: #ffffff; font-size: 11.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.pe-pill-soft { display: inline-flex; align-items: center; justify-content: center; padding: 2px 9px; border-radius: 999px; background: #eef3fa; color: #112851; border: 1px solid #d5dfee; font-size: 11.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.pe-num-badge { width: 22px; height: 22px; border-radius: 50%; background: #112851; color: #ffffff; font-family: "JetBrains Mono", Menlo, monospace; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.pe-num-badge.is-red { background: #c83428; }
+.pe-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.pe-item-row { flex: 1; display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 7px; background: #f4f7fc; border: 1px solid #e1e8f2; font-size: 13.4px; line-height: 1.46; color: #26354d; }
+.pe-item-row.is-alert { background: #fcede8; border-color: #f2c6be; color: #6e1c16; }
+.pe-kv-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+.pe-kv-row { flex: 1; display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 7px; background: #f4f7fc; border: 1px solid #dce5f2; font-size: 13px; line-height: 1.45; color: #26354d; }
+.pe-kv-row.is-alert { background: #fcede8; border-color: #f2c6be; }
+.pe-kv-val { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; color: #26354d; }
+.pe-calc-box { min-height: 44px; display: flex; align-items: center; background: #eef3fa; border: 1px solid #d5dfee; border-left: 3px solid #112851; border-radius: 6px; padding: 7px 10px; font-size: 12.2px; line-height: 1.44; color: #334155; flex-shrink: 0; }
+.pe-metric-bar { background: linear-gradient(90deg, #112851 0%, #2e508e 100%); color: #ffffff; border-radius: 7px; padding: 7px 12px; font-size: 13.5px; font-weight: 800; text-align: center; flex-shrink: 0; }
+.pe-roi-bar { flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(90deg, #112851 0%, #1d3c72 70%, #c83428 100%); color: #ffffff; border-radius: 8px; padding: 9px 18px; font-size: 14px; font-weight: 800; text-align: center; }
+/* 改善前 VS 改善后对比与工程数据表 */
+.pe-vs-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; flex-shrink: 0; }
+.pe-vs-before { padding: 8px 16px; border-radius: 7px; background: linear-gradient(90deg, #52678b 0%, #7d92b4 100%); color: #ffffff; font-size: 15px; font-weight: 700; text-align: center; }
+.pe-vs-after { padding: 8px 16px; border-radius: 7px; background: linear-gradient(90deg, #d23a2d 0%, #e2665e 100%); color: #ffffff; font-size: 15px; font-weight: 700; text-align: center; }
+.pe-vs-circle { width: 40px; height: 40px; border-radius: 50%; background: #112851; color: #ffffff; font-family: "JetBrains Mono", Menlo, monospace; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.pe-vs-row { display: grid; grid-template-columns: 1fr 124px 1fr; align-items: center; gap: 12px; padding: 10px 14px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13.5px; line-height: 1.45; }
+.pe-vs-dim { text-align: center; padding: 5px 10px; border-radius: 999px; background: #112851; color: #ffffff; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.pe-table { width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #dce5f2; border-radius: 8px; overflow: hidden; font-size: 13.5px; }
+.pe-table th { background: #112851; color: #ffffff; font-weight: 700; padding: 9px 12px; text-align: left; }
+.pe-table td { padding: 9px 12px; border-bottom: 1px solid #e6ecf5; color: #334155; }
+.pe-table tbody tr:nth-child(even) td { background: #f4f7fc; }
+/* 非对称流程对比 + 六宫格矩阵（与 gree 场景 F/G 同等防重叠能力） */
+.pe-arch-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.55fr 28px 0.72fr 1.15fr; gap: 10px; align-items: stretch; }
+.pe-arch-bridge { display: flex; align-items: center; justify-content: center; }
+.pe-arch-arrow { width: 28px; height: 28px; border-radius: 50%; background: #112851; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; }
+.pe-flow-cols { flex: 1; min-height: 0; display: grid; gap: 8px; align-items: start; }
+.pe-flow-cols.is-3 { grid-template-columns: 1.45fr 0.82fr 0.82fr; }
+.pe-flow-cols.is-2 { grid-template-columns: 1fr 1fr; }
+.pe-flow-col { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.pe-flow-split { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; align-items: start; }
+.pe-fnode { width: 100%; padding: 5px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 700; line-height: 1.25; text-align: center; white-space: nowrap; }
+.pe-fnode.is-ok { background: #112851; color: #ffffff; }
+.pe-fnode.is-ok-soft { background: #eef3fa; color: #112851; border: 1px solid #c5d4ea; }
+.pe-fnode.is-gap { background: #fff4e8; color: #b45309; border: 1.5px solid #f59e0b; }
+.pe-fnode.is-wrap { white-space: normal; }
+.pe-flow-down { font-size: 11px; font-weight: 800; color: #6280b6; line-height: 1; text-align: center; }
+.pe-flow-warn { width: 100%; padding: 5px 8px; border-radius: 6px; background: #fcede8; border: 1px solid #f2c6be; border-left: 3px solid #c83428; color: #9b221a; font-size: 10.5px; font-weight: 700; line-height: 1.35; text-align: left; }
+.pe-side-stack { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.pe-issue-list { display: flex; flex-direction: column; gap: 6px; }
+.pe-issue-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border-radius: 7px; background: #fcede8; border: 1px solid #f2c6be; }
+.pe-issue-item.is-blue { background: #f4f7fc; border-color: #dce5f2; }
+.pe-issue-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pe-issue-title { font-size: 12.2px; font-weight: 800; color: #112851; line-height: 1.3; }
+.pe-issue-desc { font-size: 11.4px; color: #334155; line-height: 1.38; }
+.pe-matrix-6 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 12px; }
+.pe-card-desc { flex: 1; font-size: 12.8px; line-height: 1.5; color: #334155; display: flex; align-items: center; }
+.pe-card-foot { flex-shrink: 0; margin-top: 4px; padding: 5px 9px; border-radius: 6px; background: #f4f7fc; border-left: 3px solid #2e508e; font-size: 11.5px; font-weight: 700; color: #334155; line-height: 1.32; }
+.pe-card.is-alert .pe-card-foot { background: #ffffff; border-left-color: #c83428; color: #9b221a; }
+.pe-goals-row { flex-shrink: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.pe-goal-card { background: #ffffff; border: 1px solid #dce5f2; border-top: 3px solid #112851; border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.pe-goal-title { font-size: 13.5px; font-weight: 800; color: #112851; line-height: 1.25; }
+.pe-goal-desc { font-size: 11.8px; color: #475569; line-height: 1.4; text-align: center; }
+/* 封面页专属：左竖双色装订条 + 4栏 KPI */
+.pe-cover-body { flex: 1; position: relative; padding: 62px 76px 56px 104px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.pe-cover-spine { position: absolute; left: 50px; top: 48px; bottom: 48px; width: 14px; background: linear-gradient(180deg, #112851 0%, #112851 72%, #c83428 72%, #c83428 100%); border-radius: 1px; }
+.pe-cover-title { font-size: 56px; font-weight: 800; color: #112851; line-height: 1.16; letter-spacing: -0.02em; }
+.pe-cover-sub { font-size: 24px; color: #5b6b82; letter-spacing: 0.04em; }
+.pe-cover-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 20px; padding-top: 22px; border-top: 1px solid #d8e1ee; }
+.pe-kpi-val { font-size: 36px; font-weight: 800; color: #112851; line-height: 1.1; }
+.pe-kpi-val.is-alert { color: #c83428; }
+.pe-kpi-label { margin-top: 6px; font-size: 14px; color: #5b6b82; }`;
+
+  const equipmentProcessStarterCss = `/* equipment-process 设备工艺风标准骨架（极净工程白底 + 三阶工程钢蓝 + 机械钢炭灰 + 锻造琥珀熔金点睛） */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #dce3ee; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; color: #1e2530; overflow: hidden; }
+.deck-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+.deck-canvas { position: relative; width: 1280px; height: 720px; background: #ffffff; overflow: hidden; box-shadow: 0 24px 68px rgba(24,39,75,0.16); }
+.slide { position: absolute; inset: 0; width: 1280px; height: 720px; padding: 26px 44px 18px; display: none; flex-direction: column; background: #ffffff; color: #1e2530; overflow: hidden; font-variant-numeric: tabular-nums; }
+.slide.is-active { display: flex; }
+/* 标志性斜切双区封面 */
+.slide.ep-cover { padding: 0; }
+.ep-cover-bg-wing { position: absolute; top: 0; right: 0; bottom: 0; width: 44%; background: linear-gradient(160deg, #2d539c 0%, #284b8e 55%, #1e3b73 100%); clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%); }
+.ep-cover-slash { position: absolute; top: 0; right: 44%; bottom: 0; width: 96px; transform: translateX(73px); background: linear-gradient(180deg, #ea883d 0%, #e07b32 100%); clip-path: polygon(76% 0, 84% 0, 8% 100%, 0 100%); }
+.ep-cover-left { position: relative; z-index: 2; width: 62%; height: 100%; padding: 72px 64px 64px 72px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.ep-cover-badge { align-self: flex-start; padding: 7px 20px; border-radius: 999px; background: #eef5ff; border: 1px solid #c5d7f2; color: #284b8e; font-size: 16px; font-weight: 700; letter-spacing: 0.04em; }
+.ep-cover-title { font-size: 56px; font-weight: 800; color: #284b8e; line-height: 1.18; letter-spacing: -0.02em; }
+.ep-cover-bar { width: 56px; height: 4px; border-radius: 2px; background: #e07b32; }
+.ep-cover-sub { font-size: 24px; color: #4a5568; font-weight: 500; }
+.ep-cover-meta { margin-top: 28px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 16px; color: #647285; max-width: 540px; }
+.ep-cover-wing { position: absolute; top: 54px; right: 48px; bottom: 54px; width: 392px; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.ep-cover-wing-title { font-size: 20px; font-weight: 700; color: #ffffff; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.28); }
+.ep-cover-card { padding: 18px 22px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.24); background: #436ec4; color: #ffffff; display: flex; flex-direction: column; gap: 6px; }
+.ep-cover-card.is-sky { background: #628bd6; }
+.ep-cover-card.is-charcoal { background: #3a424e; border-color: rgba(255,255,255,0.16); }
+.ep-cover-card-label { font-size: 14px; color: rgba(255,255,255,0.88); }
+.ep-cover-card-val { font-size: 34px; font-weight: 800; line-height: 1.15; color: #ffffff; }
+.ep-cover-card-val.is-gold { color: #f2c57c; }
+.ep-cover-card-note { font-size: 13.5px; color: rgba(255,255,255,0.84); }
+/* 内容页双段底线顶栏与主体 */
+.ep-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 11px; margin-bottom: 14px; flex-shrink: 0; }
+.ep-header-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, #284b8e 0%, #284b8e 17%, #e2e8f0 17%, #e2e8f0 100%); }
+.ep-header-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.ep-header-bar { width: 5px; height: 26px; border-radius: 2px; background: #284b8e; flex-shrink: 0; }
+.ep-header-title { font-size: 27px; font-weight: 800; color: #1e2530; white-space: nowrap; }
+.ep-header-sub { font-size: 13.5px; color: #647285; padding-left: 11px; border-left: 1.5px solid #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep-section-pill { display: inline-flex; align-items: center; padding: 5px 16px; border-radius: 999px; background: #eef5ff; border: 1px solid #c5d7f2; color: #284b8e; font-size: 13px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.ep-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.ep-footer { height: 28px; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #647285; flex-shrink: 0; }
+/* 五阶色带 KPI 顶排（深海蓝 -> 钴蓝 -> 晴空蓝 -> 钢炭黑 -> 精工灰） */
+.ep-kpi-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; flex-shrink: 0; }
+.ep-kpi-strip.is-4 { grid-template-columns: repeat(4, 1fr); }
+.ep-kpi-tile { padding: 13px 10px 11px; border-radius: 4px; color: #ffffff; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; background: #284b8e; }
+.ep-kpi-tile.is-cobalt { background: #436ec4; }
+.ep-kpi-tile.is-sky { background: #628bd6; }
+.ep-kpi-tile.is-charcoal { background: #3a424e; }
+.ep-kpi-tile.is-slate { background: #646e7d; }
+.ep-kpi-label { font-size: 13.5px; font-weight: 700; color: rgba(255,255,255,0.92); }
+.ep-kpi-value { font-size: 32px; font-weight: 800; line-height: 1.1; color: #ffffff; }
+.ep-kpi-value.is-gold { color: #f2c57c; }
+.ep-kpi-pill { display: inline-block; padding: 3px 11px; border-radius: 999px; background: rgba(255,255,255,0.16); font-size: 11.5px; color: rgba(255,255,255,0.94); white-space: nowrap; }
+/* 通用栅格与浅冷雾灰模块面板 */
+.ep-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 11px; }
+.ep-grid-2 { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ep-grid-3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.ep-grid-4 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.ep-grid-2.is-auto, .ep-grid-3.is-auto { flex: 0 0 auto; min-height: auto; }
+.ep-grid-2.is-grow, .ep-grid-3.is-grow { flex: 1 1 auto; min-height: 0; }
+.ep-kpi-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px 1fr 270px; gap: 14px; }
+.ep-col-stack { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.ep-panel { background: #f4f6fa; border: 1px solid #e7ecf4; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.ep-panel.is-center { flex: 1; justify-content: center; align-items: center; text-align: center; gap: 9px; }
+.ep-panel-title { font-size: 15.5px; font-weight: 800; color: #284b8e; line-height: 1.25; }
+.ep-metric-big { font-size: 34px; font-weight: 800; color: #284b8e; line-height: 1.15; }
+.ep-pill-tag { display: inline-flex; align-items: center; justify-content: center; padding: 5px 14px; border-radius: 999px; background: #284b8e; color: #ffffff; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.ep-pill-tag.is-cobalt { background: #436ec4; }
+.ep-pill-tag.is-charcoal { background: #3a424e; }
+.ep-banner-dark { padding: 9px 16px; border-radius: 4px; background: #3a424e; color: #ffffff; font-size: 14px; font-weight: 700; text-align: center; flex-shrink: 0; }
+.ep-banner-dark.is-navy { background: #284b8e; }
+/* 机械钢炭黑表头三线数据表 & 状态标签 */
+.ep-table { width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; overflow: hidden; font-size: 14px; }
+.ep-table th { background: #3a424e; color: #ffffff; font-weight: 700; padding: 9px 11px; text-align: left; }
+.ep-table td { padding: 8px 11px; border-bottom: 1px solid #e2e8f0; color: #1e2530; }
+.ep-table tbody tr:nth-child(even) td { background: #f9fbfd; }
+.ep-status-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ep-status-badge.is-ok { background: #edf8f3; color: #1f7a5c; }
+.ep-status-badge.is-miss { background: #fcf2f2; color: #c24d58; }
+.ep-status-badge.is-warn { background: #fdf6ef; color: #b45309; }
+/* 四阶编号诊断步进卡 + 进度条 */
+.ep-step-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; flex: 1; min-height: 0; }
+.ep-step-grid.is-3 { grid-template-columns: repeat(3, 1fr); }
+.ep-step-card { background: #f4f6fa; border: 1px solid #e4eaf3; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+.ep-step-head { padding: 11px 14px; color: #ffffff; font-size: 15.5px; font-weight: 800; background: #3a424e; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.ep-step-head.is-navy { background: #284b8e; }
+.ep-step-head.is-cobalt { background: #436ec4; }
+.ep-step-head.is-sky { background: #628bd6; }
+.ep-step-num { font-size: 24px; font-weight: 800; color: rgba(255,255,255,0.42); line-height: 1; }
+.ep-step-body { padding: 13px 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: #4a5568; line-height: 1.48; }
+.ep-step-sub { font-weight: 800; color: #284b8e; font-size: 14px; }
+.ep-step-stat { margin-top: auto; display: flex; flex-direction: column; gap: 5px; }
+.ep-step-stat-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.ep-progress-track { width: 100%; height: 7px; border-radius: 999px; background: #dfe6f2; overflow: hidden; }
+.ep-progress-fill { height: 100%; border-radius: 999px; background: #284b8e; }
+.ep-progress-fill.is-cobalt { background: #436ec4; }
+.ep-progress-fill.is-amber { background: #e07b32; }
+.ep-progress-fill.is-ok { background: #1f7a5c; }
+/* 双向对照行、暖杏/浅玫偏差警示卡、决策四柱与底部定性收口条 */
+.ep-compare-list { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.ep-compare-row { display: grid; grid-template-columns: 1fr 122px 1fr; align-items: center; gap: 14px; padding: 9px 14px; border-radius: 4px; background: #f4f6fa; border: 1px solid #e6ecf5; font-size: 13.5px; color: #1e2530; line-height: 1.45; }
+.ep-compare-pill { padding: 5px 12px; border-radius: 999px; background: #284b8e; color: #ffffff; font-size: 13px; font-weight: 700; text-align: center; white-space: nowrap; }
+.ep-compare-pill.is-cobalt { background: #436ec4; }
+.ep-compare-pill.is-charcoal { background: #3a424e; }
+.ep-alert-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex-shrink: 0; }
+.ep-alert-card { padding: 11px 14px; border-radius: 8px; background: #fdf6ef; border: 1px solid #f0cda8; border-top: 3px solid #e07b32; color: #5c3a1d; font-size: 13.2px; line-height: 1.48; display: flex; flex-direction: column; gap: 4px; }
+.ep-alert-card.is-rose { background: #fcf2f2; border-color: #efc5c9; border-top-color: #c24d58; color: #6b232c; }
+.ep-alert-title { font-weight: 800; font-size: 14px; }
+.ep-verdict-bar { padding: 10px 18px; border-radius: 4px; background: #284b8e; color: #ffffff; font-size: 13.8px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; }
+.ep-verdict-bar.is-charcoal { background: #3a424e; }
+/* 非对称流程对比 + 六宫格矩阵防重叠能力 */
+.ep-arch-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.55fr 28px 0.72fr 1.15fr; gap: 10px; align-items: stretch; }
+.ep-arch-bridge { display: flex; align-items: center; justify-content: center; }
+.ep-arch-arrow { width: 28px; height: 28px; border-radius: 50%; background: #284b8e; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; }
+.ep-flow-cols { flex: 1; min-height: 0; display: grid; gap: 8px; align-items: start; }
+.ep-flow-cols.is-3 { grid-template-columns: 1.45fr 0.82fr 0.82fr; }
+.ep-flow-cols.is-2 { grid-template-columns: 1fr 1fr; }
+.ep-flow-col { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.ep-fnode { width: 100%; padding: 5px 7px; border-radius: 4px; font-size: 11.5px; font-weight: 700; line-height: 1.25; text-align: center; white-space: nowrap; }
+.ep-fnode.is-ok { background: #284b8e; color: #ffffff; }
+.ep-fnode.is-ok-soft { background: #eef5ff; color: #284b8e; border: 1px solid #c5d7f2; }
+.ep-fnode.is-gap { background: #fdf6ef; color: #b45309; border: 1.5px solid #e07b32; }
+.ep-fnode.is-wrap { white-space: normal; }
+.ep-flow-down { font-size: 11px; font-weight: 800; color: #628bd6; line-height: 1; text-align: center; }
+.ep-matrix-6 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 12px; }`;
+
+  const starterCss =
+    theme === "equipment-process"
+      ? equipmentProcessStarterCss
+      : theme === "process-engineering"
+        ? processEngineeringStarterCss
+        : theme === "gree"
+          ? greeV1StarterCss
+          : greeV2StarterCss;
+
+  const processEngineeringStyleGuide = `风格：工艺工程风 process-engineering（冷白工程底 #f8f9fd + 顶部 62px 通栏深海蓝顶栏配最左 24px 工业朱红锁块 + 右上红胶囊 PART/分类标签 + 三阶工程蓝与朱红预警双轨信号 + 底部 42px「| 小结」收束栏）。
+【系统已自动注入完整 process-engineering 主题 CSS 底盘，直接复用以下预置组件类即可，严禁重复抄写基础 CSS 或自造大段 <style>】
+- 固定三明治骨架（每页内容页必须包含）：
+  1) 顶栏 \`.pe-header\`（左侧 \`.pe-title-wrap > .pe-title\` + 可选 \`.pe-subtitle\`，右侧 \`.pe-part-badge\` 红胶囊如 \`PART 01\` 或简短英文/模块标签）
+  2) 主体 \`.pe-body\`（放具体业务模块组件）
+  3) 底栏 \`.pe-footer\`（左侧 \`.pe-footer-left > .pe-summary-bar + .pe-summary-tag「小结」 + .pe-summary-text\` 一句话核心结论，右侧 \`.pe-footer-page\` 页码如 \`01 / 01\`）
+- 封面页专属骨架：当原稿明确是封面页时，用 \`.pe-cover-body\`（内含 \`.pe-cover-spine\` 左竖双色装订条 + \`.pe-cover-title\` + \`.pe-cover-sub\` + 可选 \`.pe-cover-kpis\` 4 栏指标条）。
+- 常用积木类：
+  - 导语与分区：\`.pe-banner\`（仅原稿有导语时用）、\`.pe-sec-row\`（\`.pe-sec-heading\` + 可选 \`.pe-key-tag\` / \`.is-red\`）、\`.pe-hl\`、\`.pe-num-alert\`（未达标/异常数据朱红强调）
+  - 栅格容器：\`.pe-stack\`、\`.pe-grid-2\`、\`.pe-grid-3\`、\`.pe-grid-4\`、\`.pe-grid-5\`、\`.pe-exec-grid\`（左深蓝主力柱 154px + 中间分阶模块行 + 右侧结论三卡）
+  - 卡片与面板：\`.pe-card\`（\`.is-compact\` / \`.is-alert\` / \`.is-navy\`）、\`.pe-card-head\`、\`.pe-card-title\`、\`.pe-soft-box\`、\`.pe-alert-box\`、\`.pe-panel\`（\`.pe-panel-head\` 常规深海蓝 / \`.is-tier-2\` 中阶蓝 / \`.is-tier-3\` 雾霾蓝 / \`.is-alert\` 工业朱红 / \`.is-muted\` 灰蓝 + \`.pe-panel-title\` + \`.pe-panel-tag\` + \`.pe-panel-body\`）、\`.pe-tier-box\`
+  - 列表、数据表与对比：\`.pe-list > .pe-item-row\`（\`.is-alert\`）、\`.pe-kv-list > .pe-kv-row\`（\`.pe-pill-navy\` / \`.pe-pill-red\` / \`.pe-pill-soft\` + \`.pe-kv-val\`）、\`.pe-calc-box\`、\`.pe-metric-bar\`、\`.pe-roi-bar\`、\`.pe-table\`（深海蓝表头 + 斑马灰白行）、\`.pe-vs-header\`（\`.pe-vs-before\` + \`.pe-vs-circle\` VS + \`.pe-vs-after\`）+ \`.pe-vs-row\`（左旧态 + \`.pe-vs-dim\` 中央维度胶囊 + 右新态）
+  - 复杂流程与六宫格：\`.pe-arch-stage\`（非对称 4 区对比，复用 \`.pe-flow-cols\` / \`.pe-flow-col\` / \`.pe-fnode.is-ok/.is-gap\` / \`.pe-flow-warn\` / \`.pe-side-stack\` / \`.pe-issue-list > .pe-issue-item\`）、\`.pe-matrix-6\`（\`.pe-card-desc\` + \`.pe-card-foot\`）+ \`.pe-goals-row > .pe-goal-card\`
+
+【工艺工程风智能版式路由与视觉铁律】
+1. 60/30/10 双轨信号铁律：冷白画布与纯白卡片承载主体，常规达标与结构标题严格用三阶深海蓝（\`#112851\` -> \`#2e508e\` -> \`#6280b6\`）；**工业朱红（\`.is-alert\` / \`.pe-num-alert\` / \`.pe-pill-red\`）严格专用于未达标 KPI、短板痛点、异常波动与风险预警**，严禁全页泛滥标红！
+2. 结构化场景精准匹配：
+   - 【年度执行摘要 / 多模块 KPI 总览】：优先用 \`.pe-exec-grid\`（左 \`.pe-card.is-navy\` 总览指标柱 + 中间 3-5 行 \`.pe-tier-box\` 配 \`.pe-soft-box\`/\`.pe-alert-box\` + 右侧 3 张「完成 / 提升 / 短板」卡）。
+   - 【改善前 vs 改善后 / 现状与目标】：优先用 \`.pe-vs-header\` + 多行 \`.pe-vs-row\` 或左右双 \`.pe-panel\`（左 \`.is-muted\` 灰蓝旧态、右深海蓝或朱红改善结果）。
+   - 【多维度指标复盘 / 台账明细】：使用 \`.pe-table\`（深海蓝表头，偏差与未达标数值用 \`.pe-num-alert\` 标红）。
+   - 【上下多分区效益 / 流程架构对比 / 六宫格矩阵】：分别直接复用 \`.pe-stack\`、\`.pe-arch-stage\` 与 \`.pe-matrix-6 + .pe-goals-row\`。
+3. 严禁裸文字与块元素混排：卡片与列表项内的文本必须包裹在独立块级 \`<div>\` 或 \`<span>\` 中，不要在 \`display: flex\` 容器内直接混放裸文本和 \`<strong>\` 导致异常分列折行。
+4. 底部 \`| 小结\` 栏必填且精炼：每页内容页底部保留 \`.pe-footer\`，用一句不超过 38 字的事实型结论收束本页核心信息（一页一结论）；若原稿已有明确总结句则直接使用原文。`;
+
+  const equipmentProcessStyleGuide = `风格：设备工艺风 equipment-process（极净工程白画布 #ffffff + 三阶工程钢蓝 #284b8e / #436ec4 / #628bd6 + 机械钢炭灰 #3a424e / #646e7d + 锻造琥珀橙 #e07b32 与熔金黄 #f2c57c 极克制点睛）。
+【系统已自动注入完整 equipment-process 主题 CSS 底盘，直接复用以下预置组件类即可，严禁重复抄写基础 CSS 或自造大段 <style>】
+- 封面页专属骨架（当原稿明确为封面页时使用）：\`<section class="slide ep-cover" data-slide="1">\`，内放 \`.ep-cover-bg-wing\` + \`.ep-cover-slash\` + 左侧 \`.ep-cover-left\`（\`.ep-cover-badge\` 浅蓝部门胶囊 + \`.ep-cover-title\` 深海蓝大标题 + \`.ep-cover-bar\` 琥珀橙短横杠 + \`.ep-cover-sub\` + \`.ep-cover-meta\`）+ 右侧 \`.ep-cover-wing\`（\`.ep-cover-wing-title\` + 3 张 \`.ep-cover-card\`：默认钴蓝 / \`.is-sky\` / \`.is-charcoal\`，短板数字用 \`.ep-cover-card-val.is-gold\` 熔金高亮）。
+- 内容页统一骨架（每页内容页必须包含）：
+  1) 双段底线顶栏 \`.ep-header\`：左侧 \`.ep-header-left\`（\`.ep-header-bar\` 5px 深海蓝竖条 + \`.ep-header-title\` 粗黑主标题 + 可选 \`.ep-header-sub\` 竖线隔开的一句核心结论），右侧 \`.ep-section-pill\` 浅蓝圆角章节胶囊，底部放 \`.ep-header-line\` 双段底线。
+  2) 主体 \`.ep-body\`：按内容结构组合下列预置组件。
+  3) 极简页脚 \`.ep-footer\`：左简短报告名，右页码如 \`01 / 03\`。
+- 常用积木类：
+  - 五阶色带 KPI 顶排：\`.ep-kpi-strip\`（或 4 列 \`.is-4\`）内放 \`.ep-kpi-tile\`（依次默认深海蓝 / \`.is-cobalt\` / \`.is-sky\` / \`.is-charcoal\` / \`.is-slate\`），卡内放 \`.ep-kpi-label\` + \`.ep-kpi-value\`（核心数字加 \`.is-gold\` 熔金高亮）+ \`.ep-kpi-pill\` 半透明达标胶囊。
+  - 钢炭黑表头三线表：\`.ep-table\`（\`#3a424e\` 深炭黑表头配白字 + 轻量斑马行），状态列用 \`.ep-status-badge\`（\`.is-ok\` 青绿达标 / \`.is-miss\` 柔红未达 / \`.is-warn\` 琥珀预警）。
+  - 浅冷雾灰模块面板：\`.ep-panel\`（居中大数字用 \`.is-center\` + \`.ep-metric-big\` + \`.ep-pill-tag\`）、\`.ep-kpi-main\`（左指标柱 230px + 中表格 + 右图卡 270px）、\`.ep-banner-dark\`（顶部深炭/深海蓝定调通栏）。
+  - 四阶编号诊断步进栏：\`.ep-step-grid\`（或 3 列 \`.is-3\`）> \`.ep-step-card\` > \`.ep-step-head\`（默认钢炭黑 / \`.is-navy\` / \`.is-cobalt\` / \`.is-sky\`，配 \`.ep-step-num\` 右上半透明序号）+ \`.ep-step-body\`（\`.ep-step-sub\` + 说明 + \`.ep-step-stat\` 与 \`.ep-progress-track > .ep-progress-fill\`）。
+  - 双向对照、偏差警示与底部定性收口：\`.ep-compare-list > .ep-compare-row\`（左现状 + 中 \`.ep-compare-pill\` 维度胶囊 + 右举措）、\`.ep-alert-grid > .ep-alert-card\`（默认暖杏橙顶条 / \`.is-rose\` 浅玫红顶条）、\`.ep-verdict-bar\`（默认深海蓝 / \`.is-charcoal\` 钢炭黑底部一句定性收口）。
+  - 复杂流程与六宫格：\`.ep-arch-stage\`（非对称 4 区对比，复用 \`.ep-flow-cols\` / \`.ep-fnode.is-ok/.is-gap\`）与 \`.ep-matrix-6\`。
+
+【设备工艺风智能版式路由与视觉铁律】
+1. 60/30/10 高阶工业色阶铁律：坚持极净纯白画布（严禁加点阵底纹），大面积使用三阶工程钢蓝与机械钢炭灰建立沉稳秩序；**琥珀橙/熔金黄与柔红严格专用于关键大数字点亮、未达标短板、异常警示与斜切点缀（占比 < 5%）**，严禁满屏花哨配色！
+2. 场景精准匹配：
+   - 【年度 KPI / 经营指标总览】：顶部 \`.ep-kpi-strip\` 五阶色带卡 + 下方 \`.ep-kpi-main\` 或 \`.ep-grid-2\`（配 \`.ep-table\` 钢炭黑表头数据表与状态徽章）。
+   - 【问题诊断 / 根因拆解 / 阶段推进】：\`.ep-step-grid\` 四阶编号步进卡 + \`.ep-compare-list\` 或 \`.ep-alert-grid\` 偏差警示槽 + 底部 \`.ep-verdict-bar\` 机制固化收口条。
+   - 【履职成果 vs 问题反思 / 现状 vs 改进】：多行 \`.ep-compare-row\` 双向对照，或左右 \`.ep-panel\` 配 \`.ep-banner-dark\` 定调通栏。
+3. 严禁裸文字与块元素混排：每段标题、数值与正文必须包裹在独立 \`<div>\` 或 \`<span>\` 中，禁止在 \`display: flex\` 容器中混放裸文本与 \`<strong>\`，确保导出可编辑 PPTX 时每个文本框坐标零偏差。`;
 
   const styleGuide =
-    theme === "gree"
+    theme === "equipment-process"
+      ? equipmentProcessStyleGuide
+      : theme === "process-engineering"
+        ? processEngineeringStyleGuide
+        : theme === "gree"
       ? `风格：格力经典工业精工蓝 gree（V2 定稿版：纯白蓝图点阵画布 + 顶部 5px 蓝渐细条 + 左上角编号铭牌页眉 + 右上角同心圆弧水印 + 双色精密 SVG 图标 + 极简页脚；严禁画 72px 厚重深蓝大顶栏）。
 【系统已自动注入完整 gree 主题 CSS 底盘，直接复用以下预置组件类即可，严禁重复抄写基础 CSS】
 - 页眉：.g1-header（.g1-header-left > .g1-badge-num + (.g1-kicker + .g1-title + 可选 .g1-subtitle)，右侧 .g1-pill > .g1-pill-dot + 标签）
@@ -862,14 +1173,14 @@ html, body { width: 100%; height: 100%; background: #dce5f2; font-family: "PingF
         : `【铁律】用户发来的是一段单页固定文案：必须严格排在 1 页 <section class="slide is-active" data-slide="1"> 内，严禁拆成多页，严禁删减或改写原文。`
       : `【铁律】本次只处理当前提供的这 1 页原稿，必须严格输出且仅输出 1 个 <section class="slide" data-slide="N">...</section>，全部文字一字不删，绝不擅自拆合页面。`;
 
-  const systemPrompt = `你是顶级企业级 HTML PPT 视觉设计师，专精格力制造业精工蓝汇报排版。
+  const systemPrompt = `你是顶级企业级 HTML PPT 视觉设计师，专精${theme === "equipment-process" ? "高端制造业设备工艺部年度述职、KPI 偏差看板与工程钢蓝钢炭灰商务报告排版" : theme === "process-engineering" ? "制造业工艺工程部年度总结、KPI 复盘与深蓝朱红工程报告排版" : "格力制造业精工蓝汇报排版"}。
 ${styleGuide}
 ${pagingRule}
 
 【必须严格遵守的技术契约】
 1. 系统会自动注入完整主题底盘 CSS、1280×720 画布外壳与翻页脚本：你**只需直接输出 <section class="slide" data-slide="N">...</section> 片段**（若确需极简微调样式，可在前面附一个不超过 25 行的 <style>...</style>）；**严禁输出 <!DOCTYPE html>、<html>、<head>、<body>、基础底盘 CSS 或 <script>**，不要输出任何解释文字。
 2. 零外部 CDN：不得引入任何外网字体、脚本或图标链接；所有小图标和微图示全部用简洁内联 <svg> 实现。
-3. 过滤原稿噪音：识图或解析原 PPT 时，自动忽略原页角落的页码数字（如 15）、汇报人署名/水印，不要把人名或页码塞进右上角胶囊；右上角 .gv2-tag / .g1-pill 只写凝练的页面定位标签（如「2026 全流程闭环优化」）。
+3. 过滤原稿噪音：识图或解析原 PPT 时，自动忽略原页角落的页码数字（如 15）、汇报人署名/水印，不要把人名或页码塞进右上角胶囊；右上角 .gv2-tag / .g1-pill / .pe-part-badge / .ep-section-pill 只写凝练的页面定位或章节标签（如「PART 01」「第一部分 · KPI 总览」「2026 全流程闭环优化」）。
 4. 固定 16:9 画布（1280×720）：确保零文字溢出、零重叠、无大块空白、留白均衡透气；正文尽量保持 12.5px-15px 可读字号，不要凭空捏造原图没有的顶部导语栏压缩正文空间。
 5. 严禁把多个汉字塞进过窄的圆形或窄标签里造成断字换行；需要强调公式/演进路径或流程节点时使用紧凑单行胶囊（white-space: nowrap），多分支流程图按原图分支数量非对称分配列宽，严禁强行 1:1 均分。
 6. 清单/卡片条目中「小标题 + 说明正文」必须用独立块级标签（两个 <div>）分行，或用全角冒号分隔，严禁省略分隔导致标题与正文粘连。`;
@@ -1038,6 +1349,15 @@ ${pagingRule}
     return content;
   }
 
+  const themeDisplayName =
+    theme === "equipment-process"
+      ? "设备工艺风"
+      : theme === "process-engineering"
+        ? "工艺工程风"
+        : theme === "gree"
+          ? "格力经典工业蓝"
+          : "格力精工蓝 V2";
+
   // 模式 1：截图输入 -> 逐张独立生成 + 自动合并（100% 杜绝多图截断与丢页）
   if (inputType === "images") {
     const urls = imageDataUrls.slice(0, MAX_SLIDES);
@@ -1051,8 +1371,8 @@ ${pagingRule}
       const stageLabel = total > 1 ? `第 ${pageNum} / ${total} 页` : "";
       onProgress(
         total > 1
-          ? `正在用 ${theme} 风格排版第 ${pageNum} / ${total} 页…`
-          : `正在用 ${theme} 风格排版截图…`
+          ? `正在用「${themeDisplayName}」排版第 ${pageNum} / ${total} 页…`
+          : `正在用「${themeDisplayName}」排版截图…`
       );
 
       const promptText = `请识别这张 PPT 截图（第 ${pageNum} 页 / 共 ${total} 页）中的全部文字内容与视觉结构（一字不删，不凭空捏造原图没有的顶部导语或总结框；若图中有蓝/橙/红等彩色节点或重点条目，请逐条核对原图颜色语义并精准还原，严禁标反），用 ${theme} 风格重新排版并仅输出这 1 页的 <section class="slide" data-slide="${pageNum}">...</section> 片段。${text ? `\n补充要求：${text}` : ""}`;
@@ -1091,10 +1411,17 @@ ${pagingRule}
       }
     }
 
+    const deckTitle =
+      theme === "equipment-process"
+        ? "设备工艺风 PPT"
+        : theme === "process-engineering"
+          ? "工艺工程风 PPT"
+          : "格力精工蓝 PPT";
     return assembleGreeDeckHtml({
       starterCss,
       extraStyles: allExtraStyles,
       sections: allSections,
+      title: deckTitle,
     });
   }
 
@@ -1119,8 +1446,8 @@ ${pagingRule}
       const stageLabel = total > 1 ? `第 ${pageNum} / ${total} 页` : "";
       onProgress(
         total > 1
-          ? `正在用 ${theme} 风格重排 PPTX 第 ${pageNum} / ${total} 页…`
-          : `正在用 ${theme} 风格重排 PPTX…`
+          ? `正在用「${themeDisplayName}」重排 PPTX 第 ${pageNum} / ${total} 页…`
+          : `正在用「${themeDisplayName}」重排 PPTX…`
       );
 
       const pagePrompt = `以下是从原 PPTX 文件无损提取的第 ${pageNum} 页（共 ${total} 页）内容，请严格保留全部原文一字不删，用 ${theme} 风格重新排版并仅输出这 1 页的 <section class="slide" data-slide="${pageNum}">...</section> 片段：\n\n${pages[i]}`;
@@ -1141,17 +1468,24 @@ ${pagingRule}
       }
     }
 
+    const deckTitle =
+      theme === "equipment-process"
+        ? "设备工艺风 PPT"
+        : theme === "process-engineering"
+          ? "工艺工程风 PPT"
+          : "格力精工蓝 PPT";
     return assembleGreeDeckHtml({
       starterCss,
       extraStyles: allExtraStyles,
       sections: allSections,
+      title: deckTitle,
     });
   }
 
   // 模式 3：粘贴文案
   const userContent = `请将以下文案用 ${theme} 风格排版输出对应的 <section class="slide" data-slide="1">...</section> 片段：\n\n${text}`;
 
-  onProgress(`正在用 ${theme} 风格生成排版…`);
+  onProgress(`正在用「${themeDisplayName}」生成排版…`);
   const raw = await invokeSingleRequest({
     openaiUserContent: userContent,
     anthropicUserContent: userContent,
@@ -1160,17 +1494,565 @@ ${pagingRule}
   });
 
   const { sections, extraStyles } = extractFragmentFromAiOutput(raw);
+  const deckTitle =
+    theme === "equipment-process"
+      ? "设备工艺风 PPT"
+      : theme === "process-engineering"
+        ? "工艺工程风 PPT"
+        : "格力精工蓝 PPT";
   return assembleGreeDeckHtml({
     starterCss,
     extraStyles,
     sections: sections.slice(0, MAX_SLIDES),
+    title: deckTitle,
   });
 }
 
 /**
- * 3. 在离屏 iframe 中通用测量 DOM 文字坐标 + html-to-image 截 2K 无字底板 + PptxGenJS 本地合成可编辑 .pptx
+ * 3. 在离屏 iframe 中通用测量 DOM 文字与矢量图形坐标 -> 本地合成全原生可编辑（或 2K 底板） .pptx
  */
-function extractSlideTextItems(doc, win, slide, canvasRect) {
+function parseColorAlpha(str) {
+  if (!str) return null;
+  const s = String(str).trim();
+  if (!s || s === "transparent" || s === "none") return null;
+  if (s.startsWith("#")) {
+    let h = s.slice(1);
+    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+    if (h.length === 8) {
+      const a = parseInt(h.slice(6, 8), 16) / 255;
+      if (a <= 0.01) return null;
+      return { hex: h.slice(0, 6).toUpperCase(), alpha: a };
+    }
+    if (h.length >= 6) return { hex: h.slice(0, 6).toUpperCase(), alpha: 1 };
+    return null;
+  }
+  const m = s.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (!m) return null;
+  const alpha = m[4] !== undefined ? parseFloat(m[4]) : 1;
+  if (!Number.isFinite(alpha) || alpha <= 0.01) return null;
+  const hex = [m[1], m[2], m[3]]
+    .map((n) => Math.max(0, Math.min(255, Math.round(parseFloat(n)))).toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+  return { hex, alpha };
+}
+
+function blendHexColors(hex1, hex2, weight2 = 0.35) {
+  const c1 = [0, 2, 4].map((i) => parseInt(hex1.slice(i, i + 2), 16));
+  const c2 = [0, 2, 4].map((i) => parseInt(hex2.slice(i, i + 2), 16));
+  return c1
+    .map((v, i) => Math.round(v * (1 - weight2) + c2[i] * weight2).toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
+}
+
+function toPptFill(colorObj) {
+  if (!colorObj) return null;
+  const fill = { color: colorObj.hex };
+  if (colorObj.alpha < 0.99) {
+    fill.transparency = Math.max(0, Math.min(99, Math.round((1 - colorObj.alpha) * 100)));
+  }
+  return fill;
+}
+
+function splitTopLevelCommas(str) {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) {
+      out.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function parseLinearGradient(bgImage) {
+  if (!bgImage || !bgImage.includes("linear-gradient(")) return null;
+  const startIdx = bgImage.indexOf("linear-gradient(");
+  let depth = 0;
+  let endIdx = -1;
+  for (let i = startIdx + "linear-gradient(".length; i < bgImage.length; i++) {
+    if (bgImage[i] === "(") depth++;
+    else if (bgImage[i] === ")") {
+      if (depth === 0) {
+        endIdx = i;
+        break;
+      }
+      depth--;
+    }
+  }
+  if (endIdx < 0) return null;
+  const inner = bgImage.slice(startIdx + "linear-gradient(".length, endIdx);
+  const parts = splitTopLevelCommas(inner);
+  if (parts.length < 2) return null;
+
+  let axis = "x";
+  let stopStart = 0;
+  const firstPart = parts[0].trim().toLowerCase();
+  const degMatch = firstPart.match(/^(-?[\d.]+)deg$/);
+  if (degMatch) {
+    stopStart = 1;
+    const deg = ((parseFloat(degMatch[1]) % 360) + 360) % 360;
+    if (Math.abs(deg - 90) < 1 || Math.abs(deg - 270) < 1) axis = "x";
+    else if (Math.abs(deg) < 1 || Math.abs(deg - 180) < 1) axis = "y";
+    else axis = "diag";
+  } else if (firstPart.startsWith("to ")) {
+    stopStart = 1;
+    if (firstPart === "to right" || firstPart === "to left") axis = "x";
+    else if (firstPart === "to bottom" || firstPart === "to top") axis = "y";
+    else axis = "diag";
+  } else {
+    axis = "y";
+  }
+
+  const stops = [];
+  for (let i = stopStart; i < parts.length; i++) {
+    const raw = parts[i];
+    const colorMatch = raw.match(/(rgba?\([^)]+\)|#[0-9a-fA-F]{3,8})/i);
+    if (!colorMatch) continue;
+    const col = parseColorAlpha(colorMatch[1]);
+    if (!col) continue;
+    const rest = raw.slice(colorMatch.index + colorMatch[0].length).trim();
+    const posMatch = rest.match(/^([\d.]+)(px|%)/i);
+    const pos = posMatch ? { value: parseFloat(posMatch[1]), unit: posMatch[2].toLowerCase() } : null;
+    stops.push({ color: col, pos });
+  }
+  if (!stops.length) return null;
+
+  // 检测硬切双色条（例如 0..24px 红 + 24px..100% 蓝，或 0..72% 蓝 + 72%..100% 红）
+  if ((axis === "x" || axis === "y") && stops.length >= 4) {
+    for (let i = 1; i < stops.length - 1; i++) {
+      const a = stops[i];
+      const b = stops[i + 1];
+      if (
+        a.pos &&
+        b.pos &&
+        a.pos.unit === b.pos.unit &&
+        Math.abs(a.pos.value - b.pos.value) < 0.5 &&
+        a.color.hex !== b.color.hex
+      ) {
+        return {
+          kind: "split",
+          axis,
+          splitPos: a.pos,
+          first: a.color,
+          second: b.color,
+        };
+      }
+    }
+  }
+
+  // 平滑渐变：融合首尾色标生成高还原主色
+  if (stops.length >= 2) {
+    const blended = blendHexColors(stops[0].color.hex, stops[stops.length - 1].color.hex, 0.35);
+    const alpha = (stops[0].color.alpha + stops[stops.length - 1].color.alpha) / 2;
+    return { kind: "solid", color: { hex: blended, alpha } };
+  }
+  return { kind: "solid", color: stops[0].color };
+}
+
+function getElementShadowOption(boxShadow) {
+  if (!boxShadow || boxShadow === "none") return null;
+  return {
+    type: "outer",
+    color: "112851",
+    opacity: 0.08,
+    blur: 6,
+    offset: 2,
+    angle: 90,
+  };
+}
+
+function extractPseudoShape(win, el, pseudo, elRect, canvasRect) {
+  const pcs = win.getComputedStyle(el, pseudo);
+  if (!pcs) return null;
+  const content = pcs.content;
+  if (!content || content === "none" || content === "normal") return null;
+  const stripped = content.replace(/^["']|["']$/g, "").trim();
+  if (stripped.length > 0) return null; // 仅提取纯装饰色块/线条，不提取伪元素文字
+  if (pcs.display === "none" || pcs.visibility === "hidden" || parseFloat(pcs.opacity) === 0) return null;
+
+  const grad = parseLinearGradient(pcs.backgroundImage);
+  const bgCol = parseColorAlpha(pcs.backgroundColor);
+  const fillCol = grad ? (grad.kind === "solid" ? grad.color : grad.first) : bgCol;
+  if (!fillCol) return null;
+
+  const w = parseFloat(pcs.width) || 0;
+  const h = parseFloat(pcs.height) || 0;
+  if (w < 1 || h < 1) return null;
+
+  const leftVal = parseFloat(pcs.left);
+  const rightVal = parseFloat(pcs.right);
+  const topVal = parseFloat(pcs.top);
+  const bottomVal = parseFloat(pcs.bottom);
+
+  let x = elRect.left - canvasRect.left;
+  let y = elRect.top - canvasRect.top;
+  if (Number.isFinite(leftVal)) x += leftVal;
+  else if (Number.isFinite(rightVal)) x = elRect.right - canvasRect.left - rightVal - w;
+
+  if (Number.isFinite(topVal)) {
+    // 处理 top: 50% + translateY(-50%) 垂直居中装饰条
+    if (pcs.transform && pcs.transform !== "none" && Math.abs(topVal - elRect.height / 2) < 3) {
+      y += (elRect.height - h) / 2;
+    } else {
+      y += topVal;
+    }
+  } else if (Number.isFinite(bottomVal)) {
+    y = elRect.bottom - canvasRect.top - bottomVal - h;
+  }
+
+  const radius = parseFloat(pcs.borderTopLeftRadius) || 0;
+  let shapeType = "rect";
+  if (Math.abs(w - h) <= 2 && radius >= Math.min(w, h) * 0.45) shapeType = "ellipse";
+  else if (radius >= 2) shapeType = "roundRect";
+
+  return {
+    type: "shape",
+    shapeType,
+    x,
+    y,
+    w,
+    h,
+    fill: toPptFill(fillCol),
+    line: null,
+    rectRadiusPx: radius,
+    shadow: null,
+    sourceEl: null,
+    canMergeText: false,
+  };
+}
+
+function extractNativeTableData(win, tableEl, canvasRect) {
+  const tRect = tableEl.getBoundingClientRect();
+  if (tRect.width < 10 || tRect.height < 10) return null;
+  const trEls = Array.from(tableEl.querySelectorAll("tr")).filter((tr) => {
+    const cs = win.getComputedStyle(tr);
+    return cs.display !== "none" && cs.visibility !== "hidden";
+  });
+  if (!trEls.length) return null;
+
+  const firstRowCells = Array.from(trEls[0].children).filter((c) => c.tagName === "TH" || c.tagName === "TD");
+  if (!firstRowCells.length) return null;
+
+  const colWidthsPx = firstRowCells.map((c) => Math.max(24, c.getBoundingClientRect().width));
+  const rowHeightsPx = trEls.map((tr) => Math.max(22, tr.getBoundingClientRect().height));
+
+  function collectCellRuns(node, runs) {
+    if (node.nodeType === 3) {
+      const txt = node.textContent.replace(/\s+/g, " ");
+      if (!txt.trim()) return;
+      const cs = win.getComputedStyle(node.parentElement);
+      const col = parseColorAlpha(cs.color);
+      runs.push({
+        text: txt,
+        color: col ? col.hex : "112851",
+        fontSizePx: parseFloat(cs.fontSize) || 13,
+        bold: parseInt(cs.fontWeight, 10) >= 600,
+        isMono: (cs.fontFamily || "").toLowerCase().includes("mono"),
+      });
+      return;
+    }
+    if (node.nodeType === 1) {
+      if (node.tagName === "BR") {
+        runs.push({ isBreak: true });
+        return;
+      }
+      for (const ch of node.childNodes) collectCellRuns(ch, runs);
+    }
+  }
+
+  const rows = trEls.map((tr) => {
+    const cells = Array.from(tr.children).filter((c) => c.tagName === "TH" || c.tagName === "TD");
+    return cells.map((cell) => {
+      const ccs = win.getComputedStyle(cell);
+      const fillCol = parseColorAlpha(ccs.backgroundColor) || parseColorAlpha(win.getComputedStyle(tr).backgroundColor) || { hex: "FFFFFF", alpha: 1 };
+      const bdB = parseColorAlpha(ccs.borderBottomColor);
+      const bdW = parseFloat(ccs.borderBottomWidth) || 0;
+      const runs = [];
+      collectCellRuns(cell, runs);
+      if (runs.length) {
+        if (!runs[0].isBreak) runs[0].text = runs[0].text.replace(/^\s+/, "");
+        const last = runs[runs.length - 1];
+        if (!last.isBreak) last.text = last.text.replace(/\s+$/, "");
+      }
+      const align = ccs.textAlign === "center" ? "center" : ccs.textAlign === "right" ? "right" : "left";
+      return {
+        runs,
+        fill: toPptFill(fillCol),
+        align,
+        borderBottom: bdW > 0 && bdB ? { pt: Math.max(0.5, +(bdW * 0.75).toFixed(2)), color: bdB.hex } : null,
+        padT: parseFloat(ccs.paddingTop) || 6,
+        padR: parseFloat(ccs.paddingRight) || 8,
+        padB: parseFloat(ccs.paddingBottom) || 6,
+        padL: parseFloat(ccs.paddingLeft) || 8,
+      };
+    });
+  });
+
+  return {
+    type: "table",
+    x: tRect.left - canvasRect.left,
+    y: tRect.top - canvasRect.top,
+    w: tRect.width,
+    h: tRect.height,
+    colWidthsPx,
+    rowHeightsPx,
+    rows,
+  };
+}
+
+async function svgElementToTransparentPng(svgEl, widthPx, heightPx) {
+  const clone = svgEl.cloneNode(true);
+  clone.querySelectorAll("text, tspan").forEach((t) => t.remove());
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", String(Math.max(1, Math.round(widthPx))));
+  clone.setAttribute("height", String(Math.max(1, Math.round(heightPx))));
+  if (!clone.getAttribute("viewBox")) {
+    clone.setAttribute("viewBox", `0 0 ${Math.max(1, Math.round(widthPx))} ${Math.max(1, Math.round(heightPx))}`);
+  }
+  const xml = new XMLSerializer().serializeToString(clone);
+  const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
+  const scale = 2;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = Math.max(2, Math.round(widthPx * scale));
+      c.height = Math.max(2, Math.round(heightPx * scale));
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/png"));
+    };
+    img.onerror = () => resolve(null);
+    img.src = svgUrl;
+  });
+}
+
+function extractSlideVectorScene(doc, win, slide, canvasRect) {
+  const slideCs = win.getComputedStyle(slide);
+  const slideBg = parseColorAlpha(slideCs.backgroundColor);
+  const bgColor = slideBg ? slideBg.hex : "FFFFFF";
+  const primitives = [];
+
+  // 幻灯片根节点 ::before 顶部装饰条（如 gree 顶部 5px 蓝条）
+  const rootBefore = extractPseudoShape(win, slide, "::before", slide.getBoundingClientRect(), canvasRect);
+  if (rootBefore) primitives.push(rootBefore);
+
+  const allEls = Array.from(slide.querySelectorAll("*"));
+  for (const el of allEls) {
+    const tag = el.tagName.toLowerCase();
+    if (["style", "script", "br"].includes(tag)) continue;
+    if (tag !== "svg" && el.closest("svg")) continue;
+    if (tag !== "table" && el.closest("table")) continue;
+
+    const cs = win.getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;
+
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) continue;
+    const x = rect.left - canvasRect.left;
+    const y = rect.top - canvasRect.top;
+    const w = rect.width;
+    const h = rect.height;
+
+    if (tag === "table") {
+      const tbl = extractNativeTableData(win, el, canvasRect);
+      if (tbl) primitives.push(tbl);
+      continue;
+    }
+
+    if (tag === "svg") {
+      primitives.push({ type: "svg", x, y, w, h, svgEl: el });
+      continue;
+    }
+
+    const grad = parseLinearGradient(cs.backgroundImage);
+    const bgCol = parseColorAlpha(cs.backgroundColor);
+    const radius = parseFloat(cs.borderTopLeftRadius) || 0;
+    const shadow = getElementShadowOption(cs.boxShadow);
+
+    const bwT = parseFloat(cs.borderTopWidth) || 0;
+    const bwR = parseFloat(cs.borderRightWidth) || 0;
+    const bwB = parseFloat(cs.borderBottomWidth) || 0;
+    const bwL = parseFloat(cs.borderLeftWidth) || 0;
+    const bcT = bwT > 0 ? parseColorAlpha(cs.borderTopColor) : null;
+    const bcR = bwR > 0 ? parseColorAlpha(cs.borderRightColor) : null;
+    const bcB = bwB > 0 ? parseColorAlpha(cs.borderBottomColor) : null;
+    const bcL = bwL > 0 ? parseColorAlpha(cs.borderLeftColor) : null;
+
+    const activeSides = [bwT > 0 && bcT, bwR > 0 && bcR, bwB > 0 && bcB, bwL > 0 && bcL].filter(Boolean).length;
+    const minSideW = activeSides === 4 ? Math.min(bwT, bwR, bwB, bwL) : 0;
+    const baseBorderCol = activeSides === 4 ? (bcR || bcT || bcB || bcL) : null;
+    const baseBorderStyle = cs.borderRightStyle || cs.borderTopStyle || "solid";
+
+    // 1. 双色硬切条（如 .pe-header 左24px红+右深蓝，或 .pe-cover-spine 上72%蓝+下28%红）
+    if (grad && grad.kind === "split") {
+      const sp = grad.splitPos;
+      if (grad.axis === "x") {
+        const splitW = sp.unit === "%" ? (w * sp.value) / 100 : sp.value;
+        const clamped = Math.max(1, Math.min(w - 1, splitW));
+        primitives.push({
+          type: "shape", shapeType: "rect", x, y, w: clamped, h,
+          fill: toPptFill(grad.first), line: null, rectRadiusPx: 0, shadow: null, sourceEl: null, canMergeText: false,
+        });
+        primitives.push({
+          type: "shape", shapeType: "rect", x: x + clamped, y, w: w - clamped, h,
+          fill: toPptFill(grad.second), line: null, rectRadiusPx: 0, shadow: null, sourceEl: null, canMergeText: false,
+        });
+      } else {
+        const splitH = sp.unit === "%" ? (h * sp.value) / 100 : sp.value;
+        const clamped = Math.max(1, Math.min(h - 1, splitH));
+        primitives.push({
+          type: "shape", shapeType: "rect", x, y, w, h: clamped,
+          fill: toPptFill(grad.first), line: null, rectRadiusPx: 0, shadow: null, sourceEl: null, canMergeText: false,
+        });
+        primitives.push({
+          type: "shape", shapeType: "rect", x, y: y + clamped, w, h: h - clamped,
+          fill: toPptFill(grad.second), line: null, rectRadiusPx: 0, shadow: null, sourceEl: null, canMergeText: false,
+        });
+      }
+    } else {
+      const fillCol = grad ? grad.color : bgCol;
+      const hasFullBorder = activeSides === 4 && baseBorderCol && minSideW > 0;
+      const hasAccentLeft = bwL >= Math.max(2.5, minSideW + 1.4) && bcL;
+      const hasAccentTop = bwT >= Math.max(2.5, minSideW + 1.4) && bcT;
+
+      if (fillCol || hasFullBorder) {
+        let shapeType = "rect";
+        if (Math.abs(w - h) <= 3 && radius >= Math.min(w, h) * 0.45) shapeType = "ellipse";
+        else if (radius >= 2) shapeType = "roundRect";
+
+        const lineOpt = hasFullBorder
+          ? {
+              color: baseBorderCol.hex,
+              pt: Math.max(0.6, +(minSideW * 0.75).toFixed(2)),
+              ...(baseBorderStyle === "dashed" ? { dashType: "dash" } : {}),
+            }
+          : null;
+
+        primitives.push({
+          type: "shape",
+          shapeType,
+          x,
+          y,
+          w,
+          h,
+          fill: toPptFill(fillCol),
+          line: lineOpt,
+          rectRadiusPx: radius,
+          shadow,
+          sourceEl: el,
+          canMergeText: !hasAccentLeft && !hasAccentTop,
+        });
+      }
+
+      // 2. 非对称加粗强调边或单边分隔线（如 border-left: 3.5px solid #c83428 / border-top: 1px solid #e2e8f0）
+      if (hasAccentLeft) {
+        const inset = Math.min(3, radius * 0.35);
+        primitives.push({
+          type: "shape",
+          shapeType: "rect",
+          x,
+          y: y + inset,
+          w: bwL,
+          h: Math.max(2, h - inset * 2),
+          fill: toPptFill(bcL),
+          line: null,
+          rectRadiusPx: 0,
+          shadow: null,
+          sourceEl: null,
+          canMergeText: false,
+        });
+      } else if (!hasFullBorder && bwL > 0 && bcL) {
+        primitives.push({
+          type: "line",
+          x,
+          y,
+          w: 0,
+          h,
+          color: bcL.hex,
+          pt: Math.max(0.6, +(bwL * 0.75).toFixed(2)),
+          dashType: cs.borderLeftStyle === "dashed" ? "dash" : null,
+        });
+      }
+
+      if (hasAccentTop) {
+        const inset = Math.min(3, radius * 0.35);
+        primitives.push({
+          type: "shape",
+          shapeType: "rect",
+          x: x + inset,
+          y,
+          w: Math.max(2, w - inset * 2),
+          h: bwT,
+          fill: toPptFill(bcT),
+          line: null,
+          rectRadiusPx: 0,
+          shadow: null,
+          sourceEl: null,
+          canMergeText: false,
+        });
+      } else if (!hasFullBorder && bwT > 0 && bcT) {
+        primitives.push({
+          type: "line",
+          x,
+          y,
+          w,
+          h: 0,
+          color: bcT.hex,
+          pt: Math.max(0.6, +(bwT * 0.75).toFixed(2)),
+          dashType: cs.borderTopStyle === "dashed" ? "dash" : null,
+        });
+      }
+
+      if (!hasFullBorder && bwB > 0 && bcB) {
+        primitives.push({
+          type: "line",
+          x,
+          y: y + h,
+          w,
+          h: 0,
+          color: bcB.hex,
+          pt: Math.max(0.6, +(bwB * 0.75).toFixed(2)),
+          dashType: cs.borderBottomStyle === "dashed" ? "dash" : null,
+        });
+      }
+
+      if (!hasFullBorder && bwR > 0 && bcR) {
+        primitives.push({
+          type: "line",
+          x: x + w,
+          y,
+          w: 0,
+          h,
+          color: bcR.hex,
+          pt: Math.max(0.6, +(bwR * 0.75).toFixed(2)),
+          dashType: cs.borderRightStyle === "dashed" ? "dash" : null,
+        });
+      }
+    }
+
+    // 3. 装饰伪元素（卡片顶部彩条、小标题红/蓝竖条、列表圆点等）
+    const pBefore = extractPseudoShape(win, el, "::before", rect, canvasRect);
+    if (pBefore) primitives.push(pBefore);
+    const pAfter = extractPseudoShape(win, el, "::after", rect, canvasRect);
+    if (pAfter) primitives.push(pAfter);
+  }
+
+  return { bgColor, primitives };
+}
+
+function extractSlideTextItems(doc, win, slide, canvasRect, { skipTables = false } = {}) {
   function rgbToHex(rgb) {
     if (!rgb) return "0F1F38";
     if (rgb.startsWith("#")) {
@@ -1272,6 +2154,7 @@ function extractSlideTextItems(doc, win, slide, canvasRect) {
     const tag = el.tagName.toLowerCase();
     if (["svg", "style", "script", "path", "circle", "rect", "line", "polyline", "polygon", "g", "defs"].includes(tag)) continue;
     if (el.closest("svg")) continue;
+    if (skipTables && (tag === "table" || el.closest("table"))) continue;
     if (!hasNonEmptyText(el)) continue;
     const cs = win.getComputedStyle(el);
     if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;
@@ -1386,7 +2269,7 @@ function extractSlideTextItems(doc, win, slide, canvasRect) {
     }
 
     let clipRight = 1280 - 4;
-    const container = el.closest(".g1-card, .g1-panel, .g1-banner, .g1-header, .g1-issue-item, .g1-flow-warn, .g1-calc-box, .gv2-card, .gv2-panel, .gv2-banner, .gv2-header, .gv2-issue-item, .gv2-flow-warn, .gv2-kv-row, .gv2-calc-box, .gv2-goal-card");
+    const container = el.closest(".g1-card, .g1-panel, .g1-banner, .g1-header, .g1-issue-item, .g1-flow-warn, .g1-calc-box, .gv2-card, .gv2-panel, .gv2-banner, .gv2-header, .gv2-issue-item, .gv2-flow-warn, .gv2-kv-row, .gv2-calc-box, .gv2-goal-card, .pe-card, .pe-panel, .pe-banner, .pe-header, .pe-footer, .pe-issue-item, .pe-flow-warn, .pe-kv-row, .pe-calc-box, .pe-goal-card, .pe-alert-box, .pe-soft-box, .pe-tier-box, .pe-vs-row");
     if (!isSingleLine && hasVisibleBox && align === "left") {
       clipRight = Math.min(clipRight, boxRect.right - canvasRect.left - Math.max(4, padR - 2));
     }
@@ -1434,6 +2317,7 @@ function extractSlideTextItems(doc, win, slide, canvasRect) {
           : rect.height + extraH;
 
     items.push({
+      el,
       x: +rawX.toFixed(2),
       y: +Math.max(0, targetY).toFixed(2),
       w: +finalW.toFixed(2),
@@ -1442,6 +2326,7 @@ function extractSlideTextItems(doc, win, slide, canvasRect) {
       valign,
       lineHeightRatio,
       runs,
+      isSingleLine,
     });
   }
 
@@ -1463,6 +2348,7 @@ function extractSlideTextItems(doc, win, slide, canvasRect) {
     if (!tn.textContent || !tn.textContent.trim()) continue;
     const parent = tn.parentElement;
     if (!parent || parent.closest("svg, style, script")) continue;
+    if (skipTables && parent.closest("table")) continue;
     if (isCoveredByVisited(tn)) continue;
     const pcs = win.getComputedStyle(parent);
     if (pcs.display === "none" || pcs.visibility === "hidden" || parseFloat(pcs.opacity) === 0) continue;
@@ -1565,11 +2451,15 @@ function extractSlideTextItems(doc, win, slide, canvasRect) {
   return items;
 }
 
-export async function compileHtmlToEditablePptx(htmlString, { onProgress, maxSlides = MAX_SLIDES } = {}) {
+export async function compileHtmlToEditablePptx(
+  htmlString,
+  { onProgress, maxSlides = MAX_SLIDES, exportMode = "vector" } = {}
+) {
   if (!window.PptxGenJS) throw new Error("PptxGenJS 未加载");
+  const isVectorMode = exportMode !== "raster";
 
   const report = (msg) => { if (onProgress) onProgress(msg); };
-  report("正在准备离屏 16:9 画布…");
+  report(isVectorMode ? "正在准备离屏画布（全元素原生可编辑模式）…" : "正在准备离屏 16:9 画布…");
 
   const vendorUrl = new URL("vendor/html-to-image.js", window.location.href).href;
   const injectCss = `
@@ -1592,12 +2482,17 @@ export async function compileHtmlToEditablePptx(htmlString, { onProgress, maxSli
     visibility: hidden !important;
   }
   .slide.is-autofit-1 { padding-top: 20px !important; padding-bottom: 36px !important; gap: 8px !important; }
+  .slide.is-autofit-1:has(.pe-header) { padding-top: 0 !important; padding-bottom: 0 !important; gap: 0 !important; }
+  .slide.is-autofit-1 .pe-header { height: 54px !important; }
+  .slide.is-autofit-1 .pe-body { padding: 12px 36px 10px !important; gap: 8px !important; }
+  .slide.is-autofit-1 .pe-footer { height: 36px !important; }
+  .slide.is-autofit-1 .pe-card, .slide.is-autofit-1 .pe-panel-body { padding: 9px 12px !important; gap: 6px !important; }
   .slide.is-autofit-1 .g1-header, .slide.is-autofit-1 .gv2-header { padding-bottom: 8px !important; margin-bottom: 8px !important; }
-  .slide.is-autofit-1 .g1-banner, .slide.is-autofit-1 .gv2-banner { padding: 8px 14px !important; margin-bottom: 8px !important; }
+  .slide.is-autofit-1 .g1-banner, .slide.is-autofit-1 .gv2-banner, .slide.is-autofit-1 .pe-banner { padding: 8px 14px !important; margin-bottom: 8px !important; }
   .slide.is-autofit-1 .g1-roadmap-bar { padding: 7px 14px !important; margin-top: 6px !important; gap: 4px !important; }
   .slide.is-autofit-1 .g1-card, .slide.is-autofit-1 .gv2-card { padding: 9px 13px !important; gap: 6px !important; }
-  .slide.is-autofit-1 .g1-card-head, .slide.is-autofit-1 .gv2-card-head { margin-bottom: 4px !important; padding-bottom: 5px !important; }
-  .slide.is-autofit-2 .g1-card, .slide.is-autofit-2 .g1-panel, .slide.is-autofit-2 .gv2-card, .slide.is-autofit-2 .gv2-panel { font-size: 92% !important; }
+  .slide.is-autofit-1 .g1-card-head, .slide.is-autofit-1 .gv2-card-head, .slide.is-autofit-1 .pe-card-head { margin-bottom: 4px !important; padding-bottom: 5px !important; }
+  .slide.is-autofit-2 .g1-card, .slide.is-autofit-2 .g1-panel, .slide.is-autofit-2 .gv2-card, .slide.is-autofit-2 .gv2-panel, .slide.is-autofit-2 .pe-card, .slide.is-autofit-2 .pe-panel, .slide.is-autofit-2 .pe-table { font-size: 92% !important; }
   .slide.is-autofit-2 .g1-kv-row, .slide.is-autofit-2 .g1-kv-val, .slide.is-autofit-2 .g1-body-text, .slide.is-autofit-2 .g1-calc-box, .slide.is-autofit-2 .g1-list li, .slide.is-autofit-2 .gv2-kv-row, .slide.is-autofit-2 .gv2-kv-val, .slide.is-autofit-2 .gv2-body-text, .slide.is-autofit-2 .gv2-calc-box { font-size: 12px !important; line-height: 1.38 !important; }
   .slide.is-autofit-3 .g1-kv-row, .slide.is-autofit-3 .g1-kv-val, .slide.is-autofit-3 .g1-body-text, .slide.is-autofit-3 .g1-calc-box, .slide.is-autofit-3 .g1-list li, .slide.is-autofit-3 .gv2-kv-row, .slide.is-autofit-3 .gv2-kv-val, .slide.is-autofit-3 .gv2-body-text, .slide.is-autofit-3 .gv2-calc-box { font-size: 11.2px !important; line-height: 1.32 !important; }
   .slide.is-autofit-3 .g1-card-title, .slide.is-autofit-3 .gv2-card-title { font-size: 13.5px !important; }
@@ -1646,6 +2541,47 @@ export async function compileHtmlToEditablePptx(htmlString, { onProgress, maxSli
     const pxToPt = (px) => +(px * 0.75).toFixed(2);
     const previewImages = [];
     let totalTextBoxes = 0;
+    let totalShapes = 0;
+    let totalTables = 0;
+    let totalSvgs = 0;
+
+    function buildPptTextParts(runs) {
+      const textParts = [];
+      let pendingBreak = false;
+      for (const r of runs) {
+        if (r.isBreak) {
+          if (textParts.length > 0 && !textParts[textParts.length - 1].options.breakLine) {
+            textParts[textParts.length - 1].options.breakLine = true;
+          } else {
+            pendingBreak = true;
+          }
+          continue;
+        }
+        const part = {
+          text: r.text,
+          options: {
+            fontFace: r.isMono ? "Consolas" : "Microsoft YaHei",
+            fontSize: Math.max(7.5, pxToPt(r.fontSizePx)),
+            color: r.color,
+            bold: Boolean(r.bold),
+          },
+        };
+        if (pendingBreak) {
+          textParts.push({
+            text: "",
+            options: {
+              fontFace: part.options.fontFace,
+              fontSize: part.options.fontSize,
+              color: part.options.color,
+              breakLine: true,
+            },
+          });
+          pendingBreak = false;
+        }
+        textParts.push(part);
+      }
+      return textParts;
+    }
 
     async function renderCanvasToPng(pixelRatio) {
       const svgDataUrl = await win.htmlToImage.toSvg(canvasEl, {
@@ -1914,7 +2850,11 @@ export async function compileHtmlToEditablePptx(htmlString, { onProgress, maxSli
     }
 
     for (let idx = 0; idx < slides.length; idx++) {
-      report(`正在渲染第 ${idx + 1} / ${slides.length} 页（底板 + 可编辑文字）…`);
+      report(
+        isVectorMode
+          ? `正在生成第 ${idx + 1} / ${slides.length} 页（原生矢量形状 + 表格 + 文本）…`
+          : `正在渲染第 ${idx + 1} / ${slides.length} 页（底板 + 可编辑文字）…`
+      );
       allSlides.forEach((s, i) => {
         s.classList.toggle("is-active", i === idx);
         s.style.setProperty("display", i === idx ? "flex" : "none", "important");
@@ -1932,79 +2872,165 @@ export async function compileHtmlToEditablePptx(htmlString, { onProgress, maxSli
       const previewUrl = await renderCanvasToPng(1);
       previewImages.push(previewUrl);
 
-      // 2. 精确提取该页全部可编辑文本坐标与样式
-      const items = extractSlideTextItems(doc, win, slideEl, canvasRect);
+      // 2. 精确提取该页全部可编辑文本坐标与样式（矢量模式下跳过 <table> 内文本，交由原生表格承载）
+      const items = extractSlideTextItems(doc, win, slideEl, canvasRect, { skipTables: isVectorMode });
 
-      // 3. 临时置透明，截 2K 无字精装底板（同时显式隐藏 SVG <text>/<tspan>，防止 html-to-image 序列化残留重影）
-      slideEl.classList.add("is-text-transparent");
-      const svgTexts = Array.from(slideEl.querySelectorAll("svg text, svg tspan"));
-      const savedSvgAttrs = svgTexts.map((el) => ({
-        el,
-        vis: el.getAttribute("visibility"),
-        op: el.getAttribute("opacity"),
-        fill: el.getAttribute("fill"),
-      }));
-      svgTexts.forEach((el) => {
-        el.setAttribute("visibility", "hidden");
-        el.setAttribute("opacity", "0");
-        el.setAttribute("fill", "none");
-      });
-      let bgDataUrl;
-      try {
-        await new Promise((r) => setTimeout(r, 30));
-        bgDataUrl = await renderCanvasToPng(2);
-      } finally {
-        savedSvgAttrs.forEach(({ el, vis, op, fill }) => {
-          if (vis === null) el.removeAttribute("visibility");
-          else el.setAttribute("visibility", vis);
-          if (op === null) el.removeAttribute("opacity");
-          else el.setAttribute("opacity", op);
-          if (fill === null) el.removeAttribute("fill");
-          else el.setAttribute("fill", fill);
-        });
-        slideEl.classList.remove("is-text-transparent");
-      }
-
-      // 4. 合成原生可编辑 PPTX 页
       const pptSlide = pptx.addSlide();
-      pptSlide.background = { color: "FFFFFF" };
-      pptSlide.addImage({ data: bgDataUrl, x: 0, y: 0, w: 13.333, h: 7.5 });
+      const mergedTextEls = new Set();
 
-      for (const item of items) {
-        const textParts = [];
-        let pendingBreak = false;
-        for (const r of item.runs) {
-          if (r.isBreak) {
-            if (textParts.length > 0 && !textParts[textParts.length - 1].options.breakLine) {
-              textParts[textParts.length - 1].options.breakLine = true;
-            } else {
-              pendingBreak = true;
-            }
-            continue;
+      if (isVectorMode) {
+        // 3A. 全元素原生矢量模式：每个框体/色块/胶囊/线条/表格/SVG 均生成 PPT 原生独立对象
+        const { bgColor, primitives } = extractSlideVectorScene(doc, win, slideEl, canvasRect);
+        pptSlide.background = { color: bgColor };
+
+        // 建立「元素 -> 单行居中叶节点文本」映射，实现胶囊/徽章/按钮「框字合一」
+        const textByEl = new Map();
+        for (const item of items) {
+          if (item.el && item.isSingleLine && item.align === "center") {
+            textByEl.set(item.el, item);
           }
-          const part = {
-            text: r.text,
-            options: {
-              fontFace: r.isMono ? "Consolas" : "Microsoft YaHei",
-              fontSize: Math.max(7.5, pxToPt(r.fontSizePx)),
-              color: r.color,
-              bold: Boolean(r.bold),
-            },
-          };
-          if (pendingBreak) {
-            textParts.push({
-              text: "",
-              options: {
-                fontFace: part.options.fontFace,
-                fontSize: part.options.fontSize,
-                color: part.options.color,
-                breakLine: true,
+        }
+
+        for (const prim of primitives) {
+          if (prim.type === "shape") {
+            const wIn = Math.max(0.02, pxToIn(prim.w));
+            const hIn = Math.max(0.02, pxToIn(prim.h));
+            const shapeOpts = {
+              x: Math.max(0, pxToIn(prim.x)),
+              y: Math.max(0, pxToIn(prim.y)),
+              w: wIn,
+              h: hIn,
+            };
+            if (prim.fill) shapeOpts.fill = prim.fill;
+            if (prim.line) shapeOpts.line = prim.line;
+            if (prim.shadow) shapeOpts.shadow = prim.shadow;
+            if (prim.shapeType === "roundRect" && prim.rectRadiusPx > 0) {
+              const clampedRadPx = Math.min(prim.rectRadiusPx, Math.min(prim.w, prim.h) / 2);
+              shapeOpts.rectRadius = pxToIn(clampedRadPx);
+            }
+
+            const atomicItem = prim.canMergeText && prim.sourceEl ? textByEl.get(prim.sourceEl) : null;
+            if (atomicItem) {
+              const textParts = buildPptTextParts(atomicItem.runs);
+              if (textParts.length) {
+                pptSlide.addText(textParts, {
+                  ...shapeOpts,
+                  shape: prim.shapeType,
+                  align: "center",
+                  valign: "middle",
+                  margin: 0,
+                  wrap: true,
+                });
+                mergedTextEls.add(prim.sourceEl);
+                totalShapes++;
+                totalTextBoxes++;
+                continue;
+              }
+            }
+
+            pptSlide.addShape(prim.shapeType, shapeOpts);
+            totalShapes++;
+          } else if (prim.type === "line") {
+            const isHoriz = prim.w >= prim.h;
+            pptSlide.addShape("line", {
+              x: Math.max(0, pxToIn(prim.x)),
+              y: Math.max(0, pxToIn(prim.y)),
+              w: isHoriz ? Math.max(0.02, pxToIn(prim.w)) : 0,
+              h: isHoriz ? 0 : Math.max(0.02, pxToIn(prim.h)),
+              line: {
+                color: prim.color,
+                pt: prim.pt,
+                ...(prim.dashType ? { dashType: prim.dashType } : {}),
               },
             });
-            pendingBreak = false;
+            totalShapes++;
+          } else if (prim.type === "table") {
+            const tableRows = prim.rows.map((row) =>
+              row.map((cell) => {
+                const parts = buildPptTextParts(cell.runs);
+                return {
+                  text: parts.length ? parts : [{ text: "" }],
+                  options: {
+                    fill: cell.fill,
+                    align: cell.align,
+                    valign: "middle",
+                    margin: [
+                      pxToPt(cell.padT),
+                      pxToPt(cell.padR),
+                      pxToPt(cell.padB),
+                      pxToPt(cell.padL),
+                    ],
+                    border: [
+                      { pt: 0.5, color: "E6ECF5" },
+                      { pt: 0, color: "FFFFFF" },
+                      cell.borderBottom || { pt: 0.5, color: "E6ECF5" },
+                      { pt: 0, color: "FFFFFF" },
+                    ],
+                  },
+                };
+              })
+            );
+            pptSlide.addTable(tableRows, {
+              x: Math.max(0, pxToIn(prim.x)),
+              y: Math.max(0, pxToIn(prim.y)),
+              w: Math.max(0.5, pxToIn(prim.w)),
+              colW: prim.colWidthsPx.map((cw) => pxToIn(cw)),
+              rowH: prim.rowHeightsPx.map((rh) => pxToIn(rh)),
+            });
+            totalTables++;
+          } else if (prim.type === "svg") {
+            const png = await svgElementToTransparentPng(prim.svgEl, prim.w, prim.h);
+            if (png) {
+              pptSlide.addImage({
+                data: png,
+                x: Math.max(0, pxToIn(prim.x)),
+                y: Math.max(0, pxToIn(prim.y)),
+                w: Math.max(0.05, pxToIn(prim.w)),
+                h: Math.max(0.05, pxToIn(prim.h)),
+              });
+              totalSvgs++;
+            }
           }
-          textParts.push(part);
         }
+      } else {
+        // 3B. 高保真整图底板模式：临时置透明，截 2K 无字精装底板
+        slideEl.classList.add("is-text-transparent");
+        const svgTexts = Array.from(slideEl.querySelectorAll("svg text, svg tspan"));
+        const savedSvgAttrs = svgTexts.map((el) => ({
+          el,
+          vis: el.getAttribute("visibility"),
+          op: el.getAttribute("opacity"),
+          fill: el.getAttribute("fill"),
+        }));
+        svgTexts.forEach((el) => {
+          el.setAttribute("visibility", "hidden");
+          el.setAttribute("opacity", "0");
+          el.setAttribute("fill", "none");
+        });
+        let bgDataUrl;
+        try {
+          await new Promise((r) => setTimeout(r, 30));
+          bgDataUrl = await renderCanvasToPng(2);
+        } finally {
+          savedSvgAttrs.forEach(({ el, vis, op, fill }) => {
+            if (vis === null) el.removeAttribute("visibility");
+            else el.setAttribute("visibility", vis);
+            if (op === null) el.removeAttribute("opacity");
+            else el.setAttribute("opacity", op);
+            if (fill === null) el.removeAttribute("fill");
+            else el.setAttribute("fill", fill);
+          });
+          slideEl.classList.remove("is-text-transparent");
+        }
+
+        pptSlide.background = { color: "FFFFFF" };
+        pptSlide.addImage({ data: bgDataUrl, x: 0, y: 0, w: 13.333, h: 7.5 });
+      }
+
+      // 4. 叠加其余原生可编辑文本框
+      for (const item of items) {
+        if (item.el && mergedTextEls.has(item.el)) continue;
+        const textParts = buildPptTextParts(item.runs);
         if (!textParts.length) continue;
 
         const fontRuns = item.runs.filter((r) => !r.isBreak && r.fontSizePx);
@@ -2038,6 +3064,10 @@ export async function compileHtmlToEditablePptx(htmlString, { onProgress, maxSli
       slideCount: slides.length,
       truncatedFrom: allSlides.length > maxSlides ? allSlides.length : 0,
       totalTextBoxes,
+      totalShapes,
+      totalTables,
+      totalSvgs,
+      exportMode: isVectorMode ? "vector" : "raster",
       htmlString,
     };
   } finally {

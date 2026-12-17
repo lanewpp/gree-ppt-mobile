@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>设备工艺风 PPT · 3 页内置样板</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #dce3ee; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; color: #1e2530; overflow: hidden; }
+.deck-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+.deck-canvas { position: relative; width: 1280px; height: 720px; background: #ffffff; overflow: hidden; box-shadow: 0 24px 68px rgba(24,39,75,0.16); }
+.slide { position: absolute; inset: 0; width: 1280px; height: 720px; padding: 26px 44px 18px; display: none; flex-direction: column; background: #ffffff; color: #1e2530; overflow: hidden; font-variant-numeric: tabular-nums; }
+.slide.is-active { display: flex; }
+
+/* 封面斜切双区骨架 */
+.slide.ep-cover { padding: 0; }
+.ep-cover-bg-wing { position: absolute; top: 0; right: 0; bottom: 0; width: 44%; background: linear-gradient(160deg, #2d539c 0%, #284b8e 55%, #1e3b73 100%); clip-path: polygon(13% 0, 100% 0, 100% 100%, 0 100%); }
+.ep-cover-slash { position: absolute; top: 0; right: 44%; bottom: 0; width: 96px; transform: translateX(73px); background: linear-gradient(180deg, #ea883d 0%, #e07b32 100%); clip-path: polygon(76% 0, 84% 0, 8% 100%, 0 100%); }
+.ep-cover-left { position: relative; z-index: 2; width: 62%; height: 100%; padding: 72px 64px 64px 72px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.ep-cover-badge { align-self: flex-start; padding: 7px 20px; border-radius: 999px; background: #eef5ff; border: 1px solid #c5d7f2; color: #284b8e; font-size: 16px; font-weight: 700; letter-spacing: 0.04em; }
+.ep-cover-title { font-size: 56px; font-weight: 800; color: #284b8e; line-height: 1.18; letter-spacing: -0.02em; }
+.ep-cover-bar { width: 56px; height: 4px; border-radius: 2px; background: #e07b32; }
+.ep-cover-sub { font-size: 24px; color: #4a5568; font-weight: 500; }
+.ep-cover-meta { margin-top: 28px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 16px; color: #647285; max-width: 540px; }
+.ep-cover-wing { position: absolute; top: 54px; right: 48px; bottom: 54px; width: 392px; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.ep-cover-wing-title { font-size: 20px; font-weight: 700; color: #ffffff; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.28); }
+.ep-cover-card { padding: 18px 22px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.24); background: #436ec4; color: #ffffff; display: flex; flex-direction: column; gap: 6px; }
+.ep-cover-card.is-sky { background: #628bd6; }
+.ep-cover-card.is-charcoal { background: #3a424e; border-color: rgba(255,255,255,0.16); }
+.ep-cover-card-label { font-size: 14px; color: rgba(255,255,255,0.88); }
+.ep-cover-card-val { font-size: 34px; font-weight: 800; line-height: 1.15; color: #ffffff; }
+.ep-cover-card-val.is-gold { color: #f2c57c; }
+.ep-cover-card-note { font-size: 13.5px; color: rgba(255,255,255,0.84); }
+
+/* 内容页双段底线顶栏 */
+.ep-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 11px; margin-bottom: 14px; flex-shrink: 0; }
+.ep-header-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, #284b8e 0%, #284b8e 17%, #e2e8f0 17%, #e2e8f0 100%); }
+.ep-header-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.ep-header-bar { width: 5px; height: 26px; border-radius: 2px; background: #284b8e; flex-shrink: 0; }
+.ep-header-title { font-size: 27px; font-weight: 800; color: #1e2530; white-space: nowrap; }
+.ep-header-sub { font-size: 13.5px; color: #647285; padding-left: 11px; border-left: 1.5px solid #cbd5e1; white-space: nowrap; }
+.ep-section-pill { display: inline-flex; align-items: center; padding: 5px 16px; border-radius: 999px; background: #eef5ff; border: 1px solid #c5d7f2; color: #284b8e; font-size: 13px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+
+/* 主体与五阶 KPI 顶排 */
+.ep-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 13px; }
+.ep-kpi-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; flex-shrink: 0; }
+.ep-kpi-tile { padding: 13px 10px 11px; border-radius: 4px; color: #ffffff; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; background: #284b8e; }
+.ep-kpi-tile.is-cobalt { background: #436ec4; }
+.ep-kpi-tile.is-sky { background: #628bd6; }
+.ep-kpi-tile.is-charcoal { background: #3a424e; }
+.ep-kpi-tile.is-slate { background: #646e7d; }
+.ep-kpi-label { font-size: 13.5px; font-weight: 700; color: rgba(255,255,255,0.92); }
+.ep-kpi-value { font-size: 32px; font-weight: 800; line-height: 1.1; color: #ffffff; }
+.ep-kpi-value.is-gold { color: #f2c57c; }
+.ep-kpi-pill { display: inline-block; padding: 3px 11px; border-radius: 999px; background: rgba(255,255,255,0.16); font-size: 11.5px; color: rgba(255,255,255,0.94); }
+
+/* 面板、机械钢炭表头表格与状态标签 */
+.ep-kpi-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px 1fr 270px; gap: 14px; }
+.ep-col-stack { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.ep-panel { background: #f4f6fa; border: 1px solid #e7ecf4; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; min-height: 0; }
+.ep-panel.is-center { flex: 1; justify-content: center; align-items: center; text-align: center; gap: 9px; }
+.ep-panel-title { font-size: 15.5px; font-weight: 800; color: #284b8e; margin-bottom: 6px; }
+.ep-metric-big { font-size: 34px; font-weight: 800; color: #284b8e; line-height: 1.15; }
+.ep-pill-tag { display: inline-flex; align-items: center; justify-content: center; padding: 5px 14px; border-radius: 999px; background: #284b8e; color: #ffffff; font-size: 12.5px; font-weight: 700; }
+.ep-pill-tag.is-cobalt { background: #436ec4; }
+.ep-table { width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; overflow: hidden; font-size: 14px; }
+.ep-table th { background: #3a424e; color: #ffffff; font-weight: 700; padding: 9px 10px; text-align: left; }
+.ep-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; color: #1e2530; }
+.ep-table tbody tr:nth-child(even) td { background: #f9fbfd; }
+.ep-status-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.ep-status-badge.is-ok { background: #edf8f3; color: #1f7a5c; }
+.ep-status-badge.is-miss { background: #fcf2f2; color: #c24d58; }
+.ep-status-badge.is-warn { background: #fdf6ef; color: #b45309; }
+
+/* 四阶诊断步进、对照行、警示槽与底部定性通栏 */
+.ep-step-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; flex: 1; min-height: 0; }
+.ep-step-card { background: #f4f6fa; border: 1px solid #e4eaf3; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+.ep-step-head { padding: 11px 14px; color: #ffffff; font-size: 15.5px; font-weight: 800; background: #3a424e; display: flex; align-items: center; justify-content: space-between; }
+.ep-step-head.is-navy { background: #284b8e; }
+.ep-step-head.is-cobalt { background: #436ec4; }
+.ep-step-head.is-sky { background: #628bd6; }
+.ep-step-num { font-size: 24px; font-weight: 800; color: rgba(255,255,255,0.42); line-height: 1; }
+.ep-step-body { padding: 13px 14px; flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: #4a5568; line-height: 1.48; }
+.ep-step-sub { font-weight: 800; color: #284b8e; font-size: 14px; }
+.ep-step-stat { margin-top: auto; display: flex; flex-direction: column; gap: 5px; }
+.ep-step-stat-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; }
+.ep-progress-track { width: 100%; height: 7px; border-radius: 999px; background: #dfe6f2; overflow: hidden; }
+.ep-progress-fill { height: 100%; border-radius: 999px; background: #284b8e; }
+.ep-progress-fill.is-cobalt { background: #436ec4; }
+.ep-progress-fill.is-amber { background: #e07b32; }
+.ep-progress-fill.is-ok { background: #1f7a5c; }
+
+.ep-compare-list { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.ep-compare-row { display: grid; grid-template-columns: 1fr 122px 1fr; align-items: center; gap: 14px; padding: 9px 14px; border-radius: 4px; background: #f4f6fa; border: 1px solid #e6ecf5; font-size: 13.5px; color: #1e2530; }
+.ep-compare-pill { padding: 5px 12px; border-radius: 999px; background: #284b8e; color: #ffffff; font-size: 13px; font-weight: 700; text-align: center; }
+.ep-compare-pill.is-cobalt { background: #436ec4; }
+
+.ep-alert-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex-shrink: 0; }
+.ep-alert-card { padding: 11px 14px; border-radius: 8px; background: #fdf6ef; border: 1px solid #f0cda8; border-top: 3px solid #e07b32; color: #5c3a1d; font-size: 13.2px; line-height: 1.48; display: flex; flex-direction: column; gap: 4px; }
+.ep-alert-card.is-rose { background: #fcf2f2; border-color: #efc5c9; border-top-color: #c24d58; color: #6b232c; }
+.ep-alert-title { font-weight: 800; font-size: 14px; }
+
+.ep-verdict-bar { padding: 10px 18px; border-radius: 4px; background: #284b8e; color: #ffffff; font-size: 13.8px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; }
+.ep-footer { height: 28px; margin-top: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #647285; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="deck-stage">
+  <div class="deck-canvas">
+    <!-- 第 1 页：设备工艺风斜切双区封面 -->
+    <section class="slide ep-cover is-active" data-slide="1">
+      <div class="ep-cover-bg-wing"></div>
+      <div class="ep-cover-slash"></div>
+      <div class="ep-cover-left">
+        <div class="ep-cover-badge">制造中心 · 设备工艺部</div>
+        <div class="ep-cover-title">设备工艺部<br />年度述职报告</div>
+        <div class="ep-cover-bar"></div>
+        <div class="ep-cover-sub">岗位责任履职复盘与 2027 行动计划</div>
+        <div class="ep-cover-meta">汇报人：设备工艺部负责人 &nbsp;|&nbsp; 2026 年 12 月</div>
+      </div>
+      <div class="ep-cover-wing">
+        <div class="ep-cover-wing-title">2026 年度核心指标</div>
+        <div class="ep-cover-card">
+          <div class="ep-cover-card-label">年度正式 KPI 达标</div>
+          <div class="ep-cover-card-val">21 / 24 项</div>
+          <div class="ep-cover-card-note">达标率 87.5% · OEE 78.6% (+1.7pct)</div>
+        </div>
+        <div class="ep-cover-card is-sky">
+          <div class="ep-cover-card-label">年度财务确认降本</div>
+          <div class="ep-cover-card-val">646 万元</div>
+          <div class="ep-cover-card-note">超目标 46 万元 · 单耗 30.1 kWh/台</div>
+        </div>
+        <div class="ep-cover-card is-charcoal">
+          <div class="ep-cover-card-label">重点改进短板指标</div>
+          <div class="ep-cover-card-val is-gold">3 项未达标</div>
+          <div class="ep-cover-card-note">MTTR 51 分 · 重复率 10.4% · ECN 93.93%</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 页：年度核心 KPI 与偏差总览 -->
+    <section class="slide" data-slide="2">
+      <header class="ep-header">
+        <div class="ep-header-left">
+          <div class="ep-header-bar"></div>
+          <div class="ep-header-title">年度核心 KPI 与偏差总览</div>
+          <div class="ep-header-sub">24 项 KPI 达标 21 项（87.5%），预防与降本全达标，三项短板明确</div>
+        </div>
+        <div class="ep-section-pill">第一部分 · KPI 总览</div>
+        <div class="ep-header-line"></div>
+      </header>
+      <div class="ep-body">
+        <div class="ep-kpi-strip">
+          <div class="ep-kpi-tile">
+            <div class="ep-kpi-label">正式 KPI 达标数</div>
+            <div class="ep-kpi-value is-gold">21/24</div>
+            <div class="ep-kpi-pill">达标率 87.5%</div>
+          </div>
+          <div class="ep-kpi-tile is-cobalt">
+            <div class="ep-kpi-label">设备综合 OEE</div>
+            <div class="ep-kpi-value">78.6%</div>
+            <div class="ep-kpi-pill">目标 78% · 同比 +1.7pt</div>
+          </div>
+          <div class="ep-kpi-tile is-sky">
+            <div class="ep-kpi-label">MTBF 无故障</div>
+            <div class="ep-kpi-value">186h</div>
+            <div class="ep-kpi-pill">目标 180h · 同比 +11%</div>
+          </div>
+          <div class="ep-kpi-tile is-charcoal">
+            <div class="ep-kpi-label">年度财务降本</div>
+            <div class="ep-kpi-value is-gold">646万</div>
+            <div class="ep-kpi-pill">超 46 万 · 同比 +24%</div>
+          </div>
+          <div class="ep-kpi-tile is-slate">
+            <div class="ep-kpi-label">未达标警示项</div>
+            <div class="ep-kpi-value">3项</div>
+            <div class="ep-kpi-pill">MTTR · 重复率 · ECN</div>
+          </div>
+        </div>
+
+        <div class="ep-kpi-main">
+          <div class="ep-col-stack">
+            <div class="ep-panel is-center">
+              <div style="font-size:15px;font-weight:700;">设备故障停机</div>
+              <div class="ep-metric-big">2,989h</div>
+              <div class="ep-pill-tag is-cobalt">同比减约 251h 达标</div>
+            </div>
+            <div class="ep-panel is-center">
+              <div style="font-size:15px;font-weight:700;">三项未达标差距</div>
+              <div class="ep-metric-big" style="font-size:28px;">偏离目标</div>
+              <div class="ep-pill-tag">抢修 · 复发 · 变更短板</div>
+            </div>
+          </div>
+
+          <div class="ep-panel" style="padding:10px 12px;justify-content:center;">
+            <table class="ep-table">
+              <thead>
+                <tr>
+                  <th>核心指标</th>
+                  <th>单位</th>
+                  <th>目标</th>
+                  <th>实际</th>
+                  <th>达成率</th>
+                  <th>状态与偏差</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>设备综合 OEE</strong></td><td>%</td><td>78.0</td><td>78.6</td><td>100.8%</td><td><span class="ep-status-badge is-ok">达标 +0.6pct</span></td></tr>
+                <tr><td><strong>MTBF 无故障</strong></td><td>小时</td><td>180</td><td>186</td><td>103.3%</td><td><span class="ep-status-badge is-ok">达标 +6h</span></td></tr>
+                <tr><td><strong>计划保养率</strong></td><td>%</td><td>96.0</td><td>96.8</td><td>100.8%</td><td><span class="ep-status-badge is-ok">达标 +0.8pct</span></td></tr>
+                <tr><td><strong>年度降本额</strong></td><td>万元</td><td>600</td><td>646</td><td>107.7%</td><td><span class="ep-status-badge is-ok">达标 +46万</span></td></tr>
+                <tr><td><strong>MTTR 均值</strong></td><td>分钟</td><td>≤45</td><td>51</td><td>86.7%</td><td><span class="ep-status-badge is-miss">未达 超6分</span></td></tr>
+                <tr><td><strong>故障重复率</strong></td><td>%</td><td>≤8.0</td><td>10.4</td><td>70.0%</td><td><span class="ep-status-badge is-miss">未达 超2.4pct</span></td></tr>
+                <tr><td><strong>ECN 导入率</strong></td><td>%</td><td>≥95.0</td><td>93.93</td><td>98.9%</td><td><span class="ep-status-badge is-warn">未达 差1.1pct</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="ep-panel" style="align-items:center;justify-content:space-between;">
+            <div class="ep-panel-title">OEE 四设备组权重占比</div>
+            <svg viewBox="0 0 220 220" width="188" height="188" aria-label="OEE 权重环形图">
+              <circle cx="110" cy="110" r="76" fill="none" stroke="#284b8e" stroke-width="38" stroke-dasharray="167 478" stroke-dashoffset="0" transform="rotate(-90 110 110)"/>
+              <circle cx="110" cy="110" r="76" fill="none" stroke="#436ec4" stroke-width="38" stroke-dasharray="119 478" stroke-dashoffset="-167" transform="rotate(-90 110 110)"/>
+              <circle cx="110" cy="110" r="76" fill="none" stroke="#7ea2e0" stroke-width="38" stroke-dasharray="119 478" stroke-dashoffset="-286" transform="rotate(-90 110 110)"/>
+              <circle cx="110" cy="110" r="76" fill="none" stroke="#3a424e" stroke-width="38" stroke-dasharray="73 478" stroke-dashoffset="-405" transform="rotate(-90 110 110)"/>
+              <circle cx="110" cy="110" r="54" fill="#f4f6fa"/>
+              <text x="110" y="106" text-anchor="middle" font-size="22" font-weight="800" fill="#284b8e">78.6%</text>
+              <text x="110" y="128" text-anchor="middle" font-size="12" fill="#647285">全厂加权 OEE</text>
+              <text x="166" y="88" font-size="13" font-weight="700" fill="#ffffff">35%</text>
+              <text x="132" y="185" font-size="13" font-weight="700" fill="#ffffff">25%</text>
+              <text x="27" y="128" font-size="13" font-weight="700" fill="#ffffff">25%</text>
+              <text x="74" y="48" font-size="13" font-weight="700" fill="#ffffff">15%</text>
+            </svg>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:12px;color:#4a5568;width:100%;">
+              <div>注塑 (76.5%)</div>
+              <div>电子 (82.4%)</div>
+              <div>总装 (80.1%)</div>
+              <div>钣金 (74.8%)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="ep-footer">
+        <div>设备工艺风 · 3 页内置样板</div>
+        <div>02 / 03</div>
+      </footer>
+    </section>
+
+    <!-- 第 3 页：MTTR 偏差诊断与 2027 改进闭环 -->
+    <section class="slide" data-slide="3">
+      <header class="ep-header">
+        <div class="ep-header-left">
+          <div class="ep-header-bar"></div>
+          <div class="ep-header-title">MTTR 偏差与时长结构诊断</div>
+          <div class="ep-header-sub">仅 6% 超 120 分钟故障吞噬 32% 维修时长，多停机约 353 小时</div>
+        </div>
+        <div class="ep-section-pill">第四部分 · MTTR 诊断</div>
+        <div class="ep-header-line"></div>
+      </header>
+      <div class="ep-body">
+        <div class="ep-step-grid">
+          <div class="ep-step-card">
+            <div class="ep-step-head"><div>诊断偏慢</div><div class="ep-step-num">1</div></div>
+            <div class="ep-step-body">
+              <div class="ep-step-sub">首要耗时项</div>
+              <div>伺服、PLC 与热流道电气故障诊断耗时最长；夜班长期仅 1 人值守。</div>
+              <div class="ep-step-stat">
+                <div class="ep-step-stat-row"><span>长修原因占比</span><strong style="color:#284b8e;font-size:17px;">45%</strong></div>
+                <div class="ep-progress-track"><div class="ep-progress-fill" style="width:45%;"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="ep-step-card">
+            <div class="ep-step-head is-navy"><div>备件等待</div><div class="ep-step-num">2</div></div>
+            <div class="ep-step-body">
+              <div class="ep-step-sub">资源决策错配</div>
+              <div>上半年两次搁置热流道备件申请，9 月建立 46 万安全库存后显著缓解。</div>
+              <div class="ep-step-stat">
+                <div class="ep-step-stat-row"><span>长修原因占比</span><strong style="color:#284b8e;font-size:17px;">35%</strong></div>
+                <div class="ep-progress-track"><div class="ep-progress-fill is-cobalt" style="width:35%;"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="ep-step-card">
+            <div class="ep-step-head is-cobalt"><div>外援等待</div><div class="ep-step-num">3</div></div>
+            <div class="ep-step-body">
+              <div class="ep-step-sub">外部依赖偏高</div>
+              <div>复杂电气与进口伺服故障依赖厂商，全年紧急外修支出约 28 万元。</div>
+              <div class="ep-step-stat">
+                <div class="ep-step-stat-row"><span>长修原因占比</span><strong style="color:#284b8e;font-size:17px;">20%</strong></div>
+                <div class="ep-progress-track"><div class="ep-progress-fill is-amber" style="width:20%;"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="ep-step-card">
+            <div class="ep-step-head is-sky"><div>Q4 已见拐点</div><div class="ep-step-num">4</div></div>
+            <div class="ep-step-body">
+              <div class="ep-step-sub">措施初见成效</div>
+              <div>9 月备件到位、10 月骨干增至 6 人，Q4 月均降至 47 分，12 月逼近 46 分。</div>
+              <div class="ep-step-stat">
+                <div class="ep-step-stat-row"><span>Q4 月均 MTTR</span><strong style="color:#1f7a5c;font-size:17px;">47 分</strong></div>
+                <div class="ep-progress-track"><div class="ep-progress-fill is-ok" style="width:88%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ep-compare-list">
+          <div class="ep-compare-row">
+            <div><strong>诊断偏慢：</strong>夜班电气骨干不足，伺服／热流道排查均值 78 分</div>
+            <div class="ep-compare-pill">人力与认证</div>
+            <div>3 月底前增补 2 名电气工程师，完成 10 人厂商级实操认证</div>
+          </div>
+          <div class="ep-compare-row">
+            <div><strong>备件短缺：</strong>上半年两次搁置申请，导致 8 月 M-12 停机 8.5h</div>
+            <div class="ep-compare-pill is-cobalt">备件双考核</div>
+            <div>建立 60 万 A 类安全库存，改按「停机影响 × 概率」双指标审批</div>
+          </div>
+        </div>
+
+        <div class="ep-alert-grid">
+          <div class="ep-alert-card">
+            <div class="ep-alert-title">8 月双峰叠加暴露结构短板</div>
+            <div>M-12 停机 8.5h 叠加 5h 复发，导致 8 月 MTTR 升至 56 分、重复率升至 12.1%，验证关键备件必须按停机风险分级配置。</div>
+          </div>
+          <div class="ep-alert-card is-rose">
+            <div class="ep-alert-title">2027 刚性硬指标与责任定性</div>
+            <div>2027 年 Q1 压降至 ≤48 分、Q2 达标 ≤45 分、全年压降至 ≤43 分，并固化首修复盘与 30 天抽检闭环。</div>
+          </div>
+        </div>
+
+        <div class="ep-verdict-bar">
+          <div>机制固化结论：从「看资金占用」转向「停机影响 × 概率」双指标审批，2027 年坚持「先抢修、再根治、通变更」顺序推进。</div>
+        </div>
+      </div>
+      <footer class="ep-footer">
+        <div>设备工艺风 · 3 页内置样板</div>
+        <div>03 / 03</div>
+      </footer>
+    </section>
+  </div>
+</div>
+</body>
+</html>

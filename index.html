@@ -295,26 +295,100 @@
   .theme-opt {
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: 11px 12px;
     background: #f8fafd;
     cursor: pointer;
     text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: all 0.15s ease;
   }
 
   .theme-opt.is-active {
     background: var(--soft-blue);
     border-color: var(--blue);
+    box-shadow: 0 2px 8px rgba(0, 86, 179, 0.1);
+  }
+
+  .theme-opt[data-theme="process-engineering"].is-active {
+    background: #f5f7fc;
+    border-color: #112851;
+    box-shadow: 0 2px 10px rgba(17, 40, 81, 0.12);
+  }
+
+  .theme-opt[data-theme="equipment-process"].is-active {
+    background: #f4f7fc;
+    border-color: #284b8e;
+    box-shadow: 0 2px 10px rgba(40, 75, 142, 0.14);
+  }
+
+  .theme-opt-meta {
+    min-width: 0;
   }
 
   .theme-opt strong {
     display: block;
-    font-size: 13px;
+    font-size: 13.5px;
     color: var(--deep);
   }
 
   .theme-opt span {
-    font-size: 11px;
+    font-size: 11.5px;
     color: var(--muted);
+  }
+
+  .theme-swatches {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid rgba(15, 31, 56, 0.12);
+  }
+
+  /* 导出模式轻量切换（默认全原生可编辑） */
+  .mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .mode-opt {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    background: #f8fafd;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+
+  .mode-opt.is-active {
+    background: var(--soft-blue);
+    border-color: var(--blue);
+    box-shadow: 0 2px 8px rgba(0, 86, 179, 0.08);
+  }
+
+  .mode-opt strong {
+    display: block;
+    font-size: 12.5px;
+    color: var(--deep);
+  }
+
+  .mode-opt span {
+    display: block;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.35;
   }
 
   /* 按钮组 */
@@ -613,23 +687,67 @@
     </div>
   </section>
 
-  <!-- 当前风格 -->
+  <!-- 风格选择 -->
   <section class="card">
     <div class="section-label">
-      <span>2. 当前格力风格主题</span>
+      <span>2. 选择风格主题</span>
+      <span class="limit-pill" id="activeThemePill">工艺工程风</span>
     </div>
     <div class="theme-row">
-      <button class="theme-opt is-active" data-theme="gree">
-        <strong>gree 经典工业蓝</strong>
-        <span>纯白蓝图点阵 / 编号铭牌页眉 / 双色精密图标</span>
+      <button class="theme-opt" data-theme="gree" style="display:none;" hidden>
+        <div class="theme-opt-meta">
+          <strong>gree 经典工业蓝</strong>
+          <span>纯白蓝图点阵 / 编号铭牌页眉 / 双色精密图标</span>
+        </div>
+        <div class="theme-swatches" aria-hidden="true">
+          <i class="swatch" style="background:#002b5c;"></i>
+          <i class="swatch" style="background:#0056b3;"></i>
+          <i class="swatch" style="background:#0ea5e9;"></i>
+        </div>
+      </button>
+      <button class="theme-opt is-active" data-theme="process-engineering">
+        <div class="theme-opt-meta">
+          <strong>工艺工程风</strong>
+          <span>冷白工程底 / 深海蓝通栏顶栏 / 工业朱红双轨预警</span>
+        </div>
+        <div class="theme-swatches" aria-hidden="true">
+          <i class="swatch" style="background:#112851;"></i>
+          <i class="swatch" style="background:#2e508e;"></i>
+          <i class="swatch" style="background:#c83428;"></i>
+        </div>
+      </button>
+      <button class="theme-opt" data-theme="equipment-process">
+        <div class="theme-opt-meta">
+          <strong>设备工艺风</strong>
+          <span>极净工程白 / 三阶钢蓝+钢炭灰 / 琥珀熔金点睛</span>
+        </div>
+        <div class="theme-swatches" aria-hidden="true">
+          <i class="swatch" style="background:#284b8e;"></i>
+          <i class="swatch" style="background:#3a424e;"></i>
+          <i class="swatch" style="background:#e07b32;"></i>
+        </div>
       </button>
     </div>
   </section>
 
-  <!-- 操作按钮 -->
+  <!-- 操作按钮与导出模式 -->
   <section class="card">
-    <button class="btn-primary" id="generateBtn">生成格力风可编辑 PPT</button>
-    <button class="btn-secondary" id="demoBtn">免 API 体验：用内置格力 3 页样板直出 .pptx</button>
+    <div class="section-label">
+      <span>3. PPTX 导出模式</span>
+      <span class="limit-pill" id="activeModePill">全元素原生可编辑</span>
+    </div>
+    <div class="mode-switch">
+      <button class="mode-opt is-active" data-mode="vector">
+        <strong>全元素原生可编辑（推荐）</strong>
+        <span>框体 / 色块 / 表格 / 文字均可拖拽改色</span>
+      </button>
+      <button class="mode-opt" data-mode="raster">
+        <strong>高保真整图底板</strong>
+        <span>2K 精装背景图 + 可编辑文字层</span>
+      </button>
+    </div>
+    <button class="btn-primary" id="generateBtn">生成「工艺工程风」可编辑 PPT</button>
+    <button class="btn-secondary" id="demoBtn">免 API 体验：用内置工艺工程风 3 页样板直出 .pptx</button>
   </section>
 
   <!-- 进度提示 -->
@@ -644,7 +762,7 @@
   <!-- 结果预览与下载 -->
   <section class="card result-card" id="resultCard">
     <div class="section-label">
-      <span>3. 效果预览与下载</span>
+      <span>4. 效果预览与下载</span>
       <span class="limit-pill">WPS / PowerPoint 可双击编辑</span>
     </div>
     <div class="result-stats" id="resultStats"></div>
@@ -712,11 +830,39 @@
     compressImageToDataUrl,
     callAiGenerateHtml,
     compileHtmlToEditablePptx,
-  } from "./engine.js?v=20261216d";
+  } from "./engine.js?v=20261218c";
+
+  const THEME_CONFIG = {
+    gree: {
+      name: "格力经典工业蓝",
+      pill: "gree 经典工业蓝",
+      demoFile: "demo-gree-v2.html",
+      demoBtnText: "免 API 体验：用内置格力 3 页样板直出 .pptx",
+      demoLoadingText: "正在加载内置格力 V2 样板并本地导出可编辑 .pptx…",
+      filePrefix: "gree-ppt",
+    },
+    "process-engineering": {
+      name: "工艺工程风",
+      pill: "工艺工程风",
+      demoFile: "demo-process-engineering.html",
+      demoBtnText: "免 API 体验：用内置工艺工程风 3 页样板直出 .pptx",
+      demoLoadingText: "正在加载内置工艺工程风 3 页样板并本地导出可编辑 .pptx…",
+      filePrefix: "process-engineering-ppt",
+    },
+    "equipment-process": {
+      name: "设备工艺风",
+      pill: "设备工艺风",
+      demoFile: "demo-equipment-process.html",
+      demoBtnText: "免 API 体验：用内置设备工艺风 3 页样板直出 .pptx",
+      demoLoadingText: "正在加载内置设备工艺风 3 页样板并本地导出可编辑 .pptx…",
+      filePrefix: "equipment-process-ppt",
+    },
+  };
 
   const state = {
     activeTab: "images",
-    theme: "gree",
+    theme: "process-engineering",
+    exportMode: "vector", // "vector" | "raster"
     images: [], // [{ name, dataUrl }]
     pptxExtracted: null,
     lastResult: null,
@@ -751,12 +897,43 @@
   });
 
   // 主题切换
+  function applyThemeSelection(themeId) {
+    const resolved = THEME_CONFIG[themeId] ? themeId : "process-engineering";
+    state.theme = resolved;
+    const cfg = THEME_CONFIG[resolved];
+    document.querySelectorAll(".theme-opt").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.theme === resolved);
+    });
+    $("activeThemePill").textContent = cfg.pill;
+    $("generateBtn").textContent = `生成「${cfg.name}」可编辑 PPT`;
+    $("demoBtn").textContent = cfg.demoBtnText;
+  }
+
   document.querySelectorAll(".theme-opt").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.theme = btn.dataset.theme;
-      document.querySelectorAll(".theme-opt").forEach((b) => b.classList.toggle("is-active", b === btn));
+      applyThemeSelection(btn.dataset.theme);
     });
   });
+
+  const initThemeParam = new URLSearchParams(window.location.search).get("theme");
+  applyThemeSelection(initThemeParam || state.theme);
+
+  // 导出模式切换（默认全元素原生可编辑）
+  function applyExportMode(mode) {
+    const resolved = mode === "raster" ? "raster" : "vector";
+    state.exportMode = resolved;
+    document.querySelectorAll(".mode-opt").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.mode === resolved);
+    });
+    $("activeModePill").textContent = resolved === "vector" ? "全元素原生可编辑" : "高保真整图底板";
+  }
+
+  document.querySelectorAll(".mode-opt").forEach((btn) => {
+    btn.addEventListener("click", () => applyExportMode(btn.dataset.mode));
+  });
+
+  const initModeParam = new URLSearchParams(window.location.search).get("mode");
+  applyExportMode(initModeParam || state.exportMode);
 
   // 输入 1：截图选择（硬限 10 张）
   function renderThumbs() {
@@ -865,9 +1042,13 @@
 
   function showResult(res) {
     state.lastResult = res;
-    const sizeKb = Math.round(res.pptxBlob.size / 1024);
+    const sizeKb = Math.max(1, Math.round(res.pptxBlob.size / 1024));
+    const isVector = res.exportMode === "vector";
+    const modeTag = isVector ? "全元素原生矢量" : "2K 底板 + 原生文字";
     $("resultStats").innerHTML = `
       <span class="stat-chip">共 ${res.slideCount} 页</span>
+      ${isVector ? `<span class="stat-chip">${res.totalShapes || 0} 个可编辑形状</span>` : ""}
+      ${isVector && res.totalTables ? `<span class="stat-chip">${res.totalTables} 个原生表格</span>` : ""}
       <span class="stat-chip">${res.totalTextBoxes} 个可编辑文本框</span>
       <span class="stat-chip">PPTX 约 ${sizeKb} KB</span>
       ${res.truncatedFrom ? `<span class="stat-chip" style="color:#8c2335;background:#fff5f6;border-color:#f8cfd6;">已按上限截取前 ${MAX_SLIDES} / ${res.truncatedFrom} 页</span>` : ""}
@@ -877,7 +1058,7 @@
     res.previewImages.forEach((url, i) => {
       const card = document.createElement("div");
       card.className = "preview-slide";
-      card.innerHTML = `<img src="${url}" alt="第 ${i + 1} 页预览" /><div class="preview-cap"><span>第 ${i + 1} 页</span><span>16:9 · 2K 底板 + 原生可编辑文字</span></div>`;
+      card.innerHTML = `<img src="${url}" alt="第 ${i + 1} 页预览" /><div class="preview-cap"><span>第 ${i + 1} 页</span><span>16:9 · ${modeTag}</span></div>`;
       list.appendChild(card);
     });
     $("resultCard").classList.add("is-show");
@@ -919,7 +1100,8 @@
 
     showError("");
     try {
-      setLoading(true, "正在调用大模型按格力精工蓝规范排版…");
+      const themeCfg = THEME_CONFIG[state.theme] || THEME_CONFIG.gree;
+      setLoading(true, `正在调用大模型按「${themeCfg.name}」规范排版…`);
       const html = await callAiGenerateHtml({
         apiBase: cfg.base,
         apiKey: cfg.key,
@@ -935,6 +1117,7 @@
 
       const res = await compileHtmlToEditablePptx(html, {
         maxSlides: MAX_SLIDES,
+        exportMode: state.exportMode,
         onProgress: (msg) => setLoading(true, msg),
       });
       showResult(res);
@@ -983,12 +1166,14 @@
   // 免 API 本地 Demo 一键测试
   async function runLocalDemo() {
     try {
-      setLoading(true, "正在加载内置格力 V2 样板并本地导出可编辑 .pptx…");
-      const resp = await fetch("demo-gree-v2.html");
-      if (!resp.ok) throw new Error("无法加载 demo-gree-v2.html");
+      const themeCfg = THEME_CONFIG[state.theme] || THEME_CONFIG.gree;
+      setLoading(true, themeCfg.demoLoadingText);
+      const resp = await fetch(themeCfg.demoFile);
+      if (!resp.ok) throw new Error(`无法加载 ${themeCfg.demoFile}`);
       const html = await resp.text();
       const res = await compileHtmlToEditablePptx(html, {
         maxSlides: MAX_SLIDES,
+        exportMode: state.exportMode,
         onProgress: (msg) => setLoading(true, msg),
       });
       showResult(res);
@@ -1024,14 +1209,16 @@
   $("downloadPptxBtn").addEventListener("click", () => {
     if (!state.lastResult) return;
     const ts = new Date().toISOString().slice(0, 10);
-    triggerDownload(state.lastResult.pptxBlob, `gree-ppt-${ts}.pptx`);
+    const prefix = (THEME_CONFIG[state.theme] || THEME_CONFIG.gree).filePrefix;
+    triggerDownload(state.lastResult.pptxBlob, `${prefix}-${ts}.pptx`);
   });
 
   $("downloadHtmlBtn").addEventListener("click", () => {
     if (!state.lastResult) return;
     const ts = new Date().toISOString().slice(0, 10);
+    const prefix = (THEME_CONFIG[state.theme] || THEME_CONFIG.gree).filePrefix;
     const blob = new Blob([state.lastResult.htmlString], { type: "text/html;charset=utf-8" });
-    triggerDownload(blob, `gree-ppt-${ts}.html`);
+    triggerDownload(blob, `${prefix}-${ts}.html`);
   });
 </script>
 </body>

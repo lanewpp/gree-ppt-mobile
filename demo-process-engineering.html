@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>工艺工程风 PPT · 3 页内置样板</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #dfe5f0; font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; color: #112851; overflow: hidden; }
+.deck-stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+.deck-canvas { position: relative; width: 1280px; height: 720px; background: #f8f9fd; overflow: hidden; box-shadow: 0 24px 68px rgba(17,40,81,0.18); }
+.slide { position: absolute; inset: 0; width: 1280px; height: 720px; padding: 0; display: none; flex-direction: column; background: #f8f9fd; color: #112851; overflow: hidden; font-variant-numeric: tabular-nums; }
+.slide.is-active { display: flex; }
+.pe-header { height: 62px; padding: 0 40px 0 42px; background: linear-gradient(90deg, #c83428 0, #c83428 24px, #112851 24px, #112851 100%); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+.pe-title { font-size: 27px; font-weight: 800; color: #ffffff; letter-spacing: 0.01em; line-height: 1.2; white-space: nowrap; }
+.pe-part-badge { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 18px; border-radius: 999px; background: #c83428; color: #ffffff; font-family: "JetBrains Mono", Menlo, monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; flex-shrink: 0; }
+.pe-body { flex: 1; min-height: 0; padding: 18px 40px 14px; display: flex; flex-direction: column; gap: 12px; }
+.pe-footer { height: 42px; padding: 0 40px; background: #f8f9fd; border-top: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+.pe-footer-left { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13.5px; color: #334155; }
+.pe-summary-bar { width: 4px; height: 15px; border-radius: 1px; background: #c83428; flex-shrink: 0; }
+.pe-summary-tag { font-size: 13.5px; font-weight: 800; color: #c83428; white-space: nowrap; flex-shrink: 0; }
+.pe-summary-text { font-size: 13.5px; color: #334155; line-height: 1.35; }
+.pe-footer-page { font-family: "JetBrains Mono", Menlo, monospace; font-size: 12.5px; font-weight: 700; color: #5b6b82; white-space: nowrap; flex-shrink: 0; }
+.pe-cover-body { flex: 1; position: relative; padding: 62px 76px 56px 104px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.pe-cover-spine { position: absolute; left: 50px; top: 48px; bottom: 48px; width: 14px; background: linear-gradient(180deg, #112851 0%, #112851 72%, #c83428 72%, #c83428 100%); border-radius: 1px; }
+.pe-cover-eyebrow { font-size: 15px; color: #5b6b82; letter-spacing: 0.04em; }
+.pe-cover-title { font-size: 56px; font-weight: 800; color: #112851; line-height: 1.16; letter-spacing: -0.02em; }
+.pe-cover-sub { font-size: 24px; color: #5b6b82; letter-spacing: 0.04em; }
+.pe-cover-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 20px; padding-top: 22px; border-top: 1px solid #d8e1ee; }
+.pe-kpi-val { font-size: 36px; font-weight: 800; color: #112851; line-height: 1.1; }
+.pe-kpi-val.is-alert { color: #c83428; }
+.pe-kpi-label { margin-top: 6px; font-size: 14px; color: #5b6b82; }
+.pe-cover-meta { margin-top: 22px; font-size: 14px; color: #5b6b82; }
+.pe-exec-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 154px 1fr 360px; gap: 16px; }
+.pe-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(17,40,81,0.05); display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.pe-card.is-navy { background: linear-gradient(160deg, #112851 0%, #1e3c72 100%); border: none; color: #ffffff; justify-content: center; align-items: center; text-align: center; }
+.pe-card.is-alert { background: #fcede8; border-color: #f2c6be; box-shadow: none; }
+.pe-exec-rows { display: flex; flex-direction: column; gap: 10px; }
+.pe-exec-row { flex: 1; display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: stretch; }
+.pe-tier-box { border-radius: 7px; padding: 8px 10px; color: #ffffff; text-align: center; background: linear-gradient(135deg, #112851 0%, #233e73 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.pe-tier-box.is-tier-2 { background: linear-gradient(135deg, #2e508e 0%, #476aa8 100%); }
+.pe-tier-box.is-tier-3 { background: linear-gradient(135deg, #6280b6 0%, #8ba5d0 100%); }
+.pe-tier-box.is-alert { background: linear-gradient(135deg, #d23a2d 0%, #e2665e 100%); }
+.pe-soft-box { background: #eef3fa; border: 1px solid #dce5f2; border-radius: 7px; padding: 10px 14px; font-size: 14px; line-height: 1.5; color: #334155; display: flex; align-items: center; }
+.pe-alert-box { background: #fcede8; border: 1px solid #f2c6be; border-left: 3.5px solid #c83428; border-radius: 7px; padding: 10px 14px; font-size: 14px; line-height: 1.5; color: #6e1c16; display: flex; align-items: center; }
+.pe-exec-side { display: flex; flex-direction: column; gap: 11px; }
+.pe-side-head { display: flex; align-items: center; gap: 9px; }
+.pe-pill-navy { display: inline-flex; align-items: center; justify-content: center; padding: 2px 9px; border-radius: 4px; background: #112851; color: #ffffff; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.pe-pill-red { display: inline-flex; align-items: center; justify-content: center; padding: 2px 9px; border-radius: 4px; background: #c83428; color: #ffffff; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.pe-num-alert { color: #c83428; font-weight: 800; }
+.pe-table { width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #dce5f2; border-radius: 8px; overflow: hidden; font-size: 14px; }
+.pe-table th { background: #112851; color: #ffffff; font-weight: 700; padding: 10px 12px; text-align: left; }
+.pe-table td { padding: 10px 12px; border-bottom: 1px solid #e6ecf5; color: #334155; }
+.pe-table tbody tr:nth-child(even) td { background: #f4f7fc; }
+.pe-vs-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-top: 6px; }
+.pe-vs-before { padding: 8px 16px; border-radius: 7px; background: linear-gradient(90deg, #52678b 0%, #7d92b4 100%); color: #ffffff; font-size: 15px; font-weight: 700; text-align: center; }
+.pe-vs-after { padding: 8px 16px; border-radius: 7px; background: linear-gradient(90deg, #d23a2d 0%, #e2665e 100%); color: #ffffff; font-size: 15px; font-weight: 700; text-align: center; }
+.pe-vs-circle { width: 40px; height: 40px; border-radius: 50%; background: #112851; color: #ffffff; font-family: "JetBrains Mono", Menlo, monospace; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.pe-vs-list { display: flex; flex-direction: column; gap: 10px; }
+.pe-vs-row { display: grid; grid-template-columns: 1fr 126px 1fr; align-items: center; gap: 12px; padding: 11px 14px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; line-height: 1.45; }
+.pe-vs-dim { text-align: center; padding: 5px 10px; border-radius: 999px; background: #112851; color: #ffffff; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="deck-stage">
+  <div class="deck-canvas">
+    <!-- 第 1 页：工艺工程风封面 -->
+    <section class="slide is-active" data-slide="1">
+      <div class="pe-cover-body">
+        <div class="pe-cover-spine"></div>
+        <div class="pe-cover-eyebrow">精密电子制造服务有限公司 · 工艺工程风 3 页样板</div>
+        <div class="pe-cover-title">工艺工程部<br />年度总结及规划</div>
+        <div class="pe-cover-sub">稳焊接 · 快导入 · 标准化</div>
+        <div class="pe-cover-kpis">
+          <div>
+            <div class="pe-kpi-val is-alert">21/24 项</div>
+            <div class="pe-kpi-label">正式 KPI 年度达标</div>
+          </div>
+          <div>
+            <div class="pe-kpi-val">97.30%</div>
+            <div class="pe-kpi-label">SMT 综合直通率</div>
+          </div>
+          <div>
+            <div class="pe-kpi-val">412.5 万元</div>
+            <div class="pe-kpi-label">工艺降本，超目标 8.55%</div>
+          </div>
+          <div>
+            <div class="pe-kpi-val">0.12%</div>
+            <div class="pe-kpi-label">项目 B BGA 不良率（12 月）</div>
+          </div>
+        </div>
+        <div class="pe-cover-meta">工程中心 · 工艺工程部 &nbsp;|&nbsp; 2026 年度经营复盘会议</div>
+      </div>
+    </section>
+
+    <!-- 第 2 页：年度执行摘要 -->
+    <section class="slide" data-slide="2">
+      <header class="pe-header">
+        <div class="pe-title">年度执行摘要</div>
+        <div class="pe-part-badge">PART 01</div>
+      </header>
+      <div class="pe-body">
+        <div class="pe-exec-grid">
+          <div class="pe-card is-navy">
+            <div style="font-size:40px;font-weight:800;">21/24</div>
+            <div style="font-size:15px;font-weight:600;">正式 KPI 达标</div>
+            <div style="margin-top:8px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.16);font-size:12.5px;">达标率 87.5%</div>
+          </div>
+          <div class="pe-exec-rows">
+            <div class="pe-exec-row">
+              <div class="pe-tier-box"><div style="font-size:19px;font-weight:800;">5/5</div><div style="font-size:12.5px;">NPI 与工艺准备</div></div>
+              <div class="pe-soft-box"><div>评审完成率 <strong>97.95%</strong>（同比 +5.55pp）；DFM 关闭率 94.42%</div></div>
+            </div>
+            <div class="pe-exec-row">
+              <div class="pe-tier-box is-tier-3"><div style="font-size:19px;font-weight:800;">7/8</div><div style="font-size:12.5px;">焊接与工艺控制</div></div>
+              <div class="pe-soft-box"><div>直通率 <strong>97.30%</strong>（目标 97.20%）；BGA 不良率 <span class="pe-num-alert">0.18%</span> 未达标</div></div>
+            </div>
+            <div class="pe-exec-row">
+              <div class="pe-tier-box is-alert"><div style="font-size:19px;font-weight:800;">1/3</div><div style="font-size:12.5px;">换线与 IE 效率</div></div>
+              <div class="pe-alert-box"><div>平均换线 <span class="pe-num-alert">41.5 分钟</span>（目标 ≤38.0）；标准工时覆盖 <span class="pe-num-alert">91.8%</span></div></div>
+            </div>
+            <div class="pe-exec-row">
+              <div class="pe-tier-box is-tier-2"><div style="font-size:19px;font-weight:800;">3/3</div><div style="font-size:12.5px;">测试工程</div></div>
+              <div class="pe-soft-box"><div>工装覆盖 <strong>93.5%</strong>，新增工装 96 套，程序一次通过率 92.86%</div></div>
+            </div>
+            <div class="pe-exec-row">
+              <div class="pe-tier-box"><div style="font-size:19px;font-weight:800;">5/5</div><div style="font-size:12.5px;">文件改善降本</div></div>
+              <div class="pe-soft-box"><div>工艺降本 <strong>412.5 万元</strong>，超目标 8.55%；完成改善项目 44 项</div></div>
+            </div>
+          </div>
+          <div class="pe-exec-side">
+            <div class="pe-card" style="flex:1;">
+              <div class="pe-side-head"><span class="pe-pill-navy">完成</span><div style="font-size:16px;font-weight:800;">核心质量与交付稳步达标</div></div>
+              <div style="font-size:13.5px;line-height:1.58;color:#334155;">直通率 97.30%、印刷不良 0.31%、抛料 0.072% 均达标并同比改善；NPI 评审与 DFM 关闭率提升超 4.8pp。</div>
+            </div>
+            <div class="pe-card" style="flex:1;">
+              <div class="pe-side-head"><span class="pe-pill-navy">能力提升</span><div style="font-size:16px;font-weight:800;">工艺资产与曲线库沉淀</div></div>
+              <div style="font-size:13.5px;line-height:1.58;color:#334155;">项目 B BGA 不良率由 1.20% 降至 0.12%；炉温曲线覆盖 99.1%，ESOP 覆盖 92.5%。</div>
+            </div>
+            <div class="pe-card is-alert" style="flex:1;">
+              <div class="pe-side-head"><span class="pe-pill-red">短板</span><div style="font-size:16px;font-weight:800;color:#c83428;">异常波动与效率缺口</div></div>
+              <div style="font-size:13.5px;line-height:1.58;color:#6e1c16;">BGA 试产验证不足致 <span class="pe-num-alert">8 月反弹</span>；换线未覆盖钢网与 Feeder；IE 4 人面对 412 个新料号承压。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <footer class="pe-footer">
+        <div class="pe-footer-left">
+          <span class="pe-summary-bar"></span>
+          <span class="pe-summary-tag">小结</span>
+          <span class="pe-summary-text">24 项 KPI 达标 21 项，未达标率 12.5%，短板集中在换线标准化与 IE 工时资源</span>
+        </div>
+        <div class="pe-footer-page">02 / 03</div>
+      </footer>
+    </section>
+
+    <!-- 第 3 页：未达标复盘与改善对比 -->
+    <section class="slide" data-slide="3">
+      <header class="pe-header">
+        <div class="pe-title">未达标复盘与改善前后对比</div>
+        <div class="pe-part-badge">PART 04</div>
+      </header>
+      <div class="pe-body" style="gap:14px;">
+        <table class="pe-table">
+          <thead>
+            <tr>
+              <th>未达标指标</th>
+              <th>年度偏差</th>
+              <th>未达标月数</th>
+              <th>主导成因</th>
+              <th>经营影响</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>BGA 焊接不良率</strong></td>
+              <td><span class="pe-num-alert">+0.03pp</span>（实际 0.18%）</td>
+              <td><span class="pe-num-alert">6 个月</span></td>
+              <td>新工艺试产无 DOE，PVT 切片仅 30 片</td>
+              <td>返修报废约 <span class="pe-num-alert">102 万元</span></td>
+            </tr>
+            <tr>
+              <td><strong>SMT 平均换线时间</strong></td>
+              <td><span class="pe-num-alert">+3.5 分钟</span>（实际 41.5m）</td>
+              <td><span class="pe-num-alert">11 个月</span></td>
+              <td>换线标准未纳入钢网与 Feeder 条件</td>
+              <td>影响制造费用约 <span class="pe-num-alert">126 万元</span></td>
+            </tr>
+            <tr>
+              <td><strong>标准工时覆盖率</strong></td>
+              <td><span class="pe-num-alert">-3.2pp</span>（差 41 个料号）</td>
+              <td><span class="pe-num-alert">12 个月</span></td>
+              <td>IE 仅 4 人，人工秒表测算单料号 1.2 天</td>
+              <td>插单报价人工低估 <span class="pe-num-alert">3%--5%</span></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="pe-vs-header">
+          <div class="pe-vs-before">改善前 · 2025 旧态</div>
+          <div class="pe-vs-circle">VS</div>
+          <div class="pe-vs-after">改善后 · 2026 长效机制</div>
+        </div>
+        <div class="pe-vs-list">
+          <div class="pe-vs-row">
+            <div style="text-align:right;color:#475569;">线平衡率 <strong>83.4%</strong>，外观与终检工位交叉重复</div>
+            <div class="pe-vs-dim">线平衡率</div>
+            <div style="color:#112851;"><strong>86.2%</strong>（四季度 87.0%），合并 10 处并入 OQC</div>
+          </div>
+          <div class="pe-vs-row">
+            <div style="text-align:right;color:#475569;">共线切换约 <strong>50 分钟</strong>，人工找钢网耗时 6 分钟</div>
+            <div class="pe-vs-dim">切换效率</div>
+            <div style="color:#112851;">压缩至 <span class="pe-num-alert">20 分钟</span>，智能钢网柜 + Feeder 共用化</div>
+          </div>
+        </div>
+      </div>
+      <footer class="pe-footer">
+        <div class="pe-footer-left">
+          <span class="pe-summary-bar"></span>
+          <span class="pe-summary-tag">小结</span>
+          <span class="pe-summary-text">三项未达标成因分属验证方法、换线条件与 IE 资源，通过条件消除与标准固化实现闭环</span>
+        </div>
+        <div class="pe-footer-page">03 / 03</div>
+      </footer>
+    </section>
+  </div>
+</div>
+</body>
+</html>
